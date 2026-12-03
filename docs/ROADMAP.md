@@ -93,6 +93,12 @@ rail of icon sections and glass rows).
     a. Before the first adb use (and on the Quick panel / Home button pages): one-time explainer "The TV will ask 'Allow USB debugging?'. That's Afterglow on this TV:
        tick Always allow." b. If debugging is off (`Settings.Global.ADB_ENABLED == 0`) while a feature needs it: a calm banner on Home and the Quick panel page naming
        what stopped working and how to turn it back on. c. Key watcher: back off reconnects (5 s -> 60 s max) when the connection is refused, so it never spams prompts.
+16. **Boxed title logos in the Showcase carousel** (owner, 3 Dec): some titles still show a box around the logo. Today's check (`ShowcaseLogic.logoIsBoxed`)
+    only catches a box that fills the image's outer 4% edge with alpha > 200, so it misses: a box inset from the edge (transparent margin, then the box),
+    rounded corners, semi-transparent boxes (alpha 100-200) and top/bottom bars only. Fix: trim the transparent margin first (bounding box of alpha > 24),
+    then test that box's edge band with a lower alpha bar (> 120) and a "mostly one colour" check, so real logos with a thick outline aren't rejected.
+    Also try all 5 candidates plus the no-language logos before falling back to the text title. Unit tests with synthetic boxed/inset/rounded/clean logos.
+    Owner to send 1-2 photos and the titles, to confirm it's the logo image and not our own card border.
 Decided NOT to add (owner, 12 Nov): universal search, "Jump back in"/where to watch/watchlist (the owner's movie app does that), kids/guest mode, bedtime,
 movie-night, inputs tile.
 
