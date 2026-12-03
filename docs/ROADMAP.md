@@ -97,7 +97,7 @@ rail of icon sections and glass rows).
     only catches a box that fills the image's outer 4% edge with alpha > 200, so it misses: a box inset from the edge (transparent margin, then the box),
     rounded corners, semi-transparent boxes (alpha 100-200) and top/bottom bars only. Fix: trim the transparent margin first (bounding box of alpha > 24),
     then test that box's edge band with a lower alpha bar (> 120) and a "mostly one colour" check, so real logos with a thick outline aren't rejected.
-    Also try all 5 candidates plus the no-language logos before falling back to the text title. Unit tests with synthetic boxed/inset/rounded/clean logos.
+    (It already tries up to 5 English/no-language logos, then the text title.) Unit tests with synthetic boxed/inset/rounded/clean logos.
     Owner to send 1-2 photos and the titles, to confirm it's the logo image and not our own card border.
 Decided NOT to add (owner, 12 Nov): universal search, "Jump back in"/where to watch/watchlist (the owner's movie app does that), kids/guest mode, bedtime,
 movie-night, inputs tile.
