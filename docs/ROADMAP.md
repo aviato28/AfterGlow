@@ -58,18 +58,13 @@ Decided NOT to build: HDMI inputs row, weather, themes, settings backup for a se
    NOT added: AirPlay (`com.tcl.airplay2`, `com.mediatek.AirplayAPK`, `com.mediatek.airplaydaemon`) and `com.tcl.miracast` (owner uses them sometimes).
    Never listed: mediashell (Chromecast), katniss (voice), netflix.tokenmanager, ui_mediaCenter, gamebar, factory.view. All stay unticked by default.
 10. Release 1.0 after 1-3 and 9.
-11. **Phone companion** (owner loves it, 12 Nov). **BUILT (M11), awaiting test on the TV.** Afterglow shows a QR code; the phone opens a small page served by the TV on the home Wi-Fi (no internet,
-    no account, no app install). Opt-in once, then always on; a one-time PIN in the QR pairs a phone.
-    a. **Phone as a keyboard for ANY app** (e.g. typing in a movie app's search): text typed on the phone goes to whatever field is focused on the TV, via the
-       existing loopback adb (`input text`, sent in small throttled chunks because the TV keyboard drops fast input, special characters escaped) — no IME switch.
-       Also Enter, Backspace, D-pad, Back, Home, OK from the page.
-    b. Paste the TMDB key straight into Afterglow; reorder favourites; learn/assign remote buttons.
-    c. **Backup and restore** of all Afterglow settings (favourites, names, mappings, look, panel, screensaver; TMDB key only if the owner ticks it) to a file
-       on the phone, restore after a factory reset.
-    **Decision (12 Nov): web page only, no phone APK.** Make it an installable web app (manifest + icon, "Add to Home screen", remembers the TV with a paired
-    token so the QR is scanned once). Owner wants zero hassle: once switched on, the companion STAYS ON and paired phones stay paired (no auto-off); a new phone needs a fresh PIN shown on the TV; Settings has "Unpair all phones" and an off switch. An APK would only add a share-sheet
-    "Send to TV", volume-button control, notification remote, widgets: revisit only if wanted later.
-    **Rule change needed when built:** local network server allowed only while the companion is on (add to CLAUDE.md "Never" line).
+11. **Remove the phone companion** (owner, 6 Dec: "doesn't work, useless, not needed"; replaces the M11 companion). Delete it completely, no setting left behind:
+    `companion/` package (Controller, Store, Server, Service, Logic, Api, Backup), `settings/CompanionPage.kt` and its Settings entry, the companion
+    foreground service + manifest entries (and INTERNET use only if TMDB/updates don't need it: they do, keep it), prefs keys (clear them once on upgrade),
+    the `qrcodegen` dependency, the `input keyevent` / `input text` whitelist patterns in `AdbShell` (only the companion used them), the M11 spec ->
+    mark "Removed", `docs/design/v2/companion-*`. Check nothing else (key watcher, Home button) imports from `companion/`.
+    Also: CLAUDE.md "Never" line drops the local-network-server sentence; website (`nbansal28-site/afterglow/index.html`) drops the "Phone companion"
+    feature card and the FAQ/privacy mention. Backup/restore goes with it (revisit later only if the owner asks).
 12. **Feel and polish pass** [BUILT (M12), awaiting owner test on the TV]**:** spring-physics focus movement, screens slide instead of cutting, shared-element transitions (tile/poster grows into its page),
     all under 200 ms; one accent everywhere (Lite time-of-day glow / Showcase artwork colour tints Settings and the panel too); a consistent icon set;
     v2 typography and glass on every Settings page (they still look v1). Mockups first.
@@ -85,7 +80,7 @@ Decided NOT to build: HDMI inputs row, weather, themes, settings backup for a se
     d. **Only what you can watch:** read the installed streaming apps (Netflix, Prime Video, Hotstar, SonyLIV, Zee5, ...) and use TMDB `discover` with
        `watch_region=IN&with_watch_providers=<ids>` for most of the pool; small "On Netflix" badge.
     e. **Your taste (optional):** genres more/less, languages (English, Hindi, Korean...) in Settings > Look; long-press OK on a title = "Not interested" (never shown again).
-Mockups 12 Nov (owner asked for basic ones): `docs/design/v2/companion-tv.png`, `companion-phone.png` (task 11), `settings-v2.png` (task 12: Settings with a left
+Mockups 12 Nov (owner asked for basic ones): `docs/design/v2/companion-tv.png`, `companion-phone.png` (task 11, now being removed), `settings-v2.png` (task 12: Settings with a left
 rail of icon sections and glass rows).
 15. **Explain USB debugging in the app** (owner, 14 Nov): the owner switched USB debugging off because of repeated "Allow USB debugging?" prompts, which
     silently broke the quick panel over other apps (key watcher reads the log over loopback adb) and also disables Restore, auto-restore, companion typing and Speed up.
