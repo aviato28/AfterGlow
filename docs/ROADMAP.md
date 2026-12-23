@@ -94,6 +94,38 @@ rail of icon sections and glass rows).
     then test that box's edge band with a lower alpha bar (> 120) and a "mostly one colour" check, so real logos with a thick outline aren't rejected.
     (It already tries up to 5 English/no-language logos, then the text title.) Unit tests with synthetic boxed/inset/rounded/clean logos.
     Owner to send 1-2 photos and the titles, to confirm it's the logo image and not our own card border.
+17. **Sleep timer didn't turn the TV off** (owner, 20 Dec: 45 min set, TV still on 5 h later). Suspects: (a) `input keyevent KEYCODE_SLEEP` over loopback adb is
+    ignored by the TCL or the adb call failed (error only goes to CrashGuard, silently); (b) the KeyWatchService was killed and restarted after the end time, and
+    `SleepTimer.plan` drops a passed timer. Owner checks: Quick panel "Turn off now", About -> last problem, a 15-min timer (does the 1-min warning show?).
+    Fix: exact `AlarmManager` alarm (setExactAndAllowWhileIdle) as the clock instead of a coroutine delay; on firing try KEYCODE_SLEEP, then KEYCODE_POWER if the
+    screen is still on after 5 s; if both fail show "Couldn't turn the TV off" on screen. A timer that passed less than 10 min ago while the TV stayed on still fires.
+18. **Sunset clock night version** (owner, 10 Dec): 21-05 near-black background (LCD backlight), clock ~60% brightness, a dim crescent moon instead of the sun,
+    fine grain to hide banding; slow position drift every few minutes (OLED-safe for other TVs).
+
+**Afterglow 3: "one product" pass** (owner, 23 Dec: "all your suggestions"; mockups in `docs/design/v3/`). Promise: turn on the TV -> your apps instantly, beautiful.
+Most people never open Settings. Order: 19 -> 20 -> 21 first (trust, complexity, identity), then the rest.
+19. **Status screen + no silent failures.** Settings -> TV -> Status: one row per feature (Quick panel, Settings key in other apps, sleep timer, artwork/TMDB,
+    updates, Home takeover) with a green/red dot, one plain sentence, and one Fix button when red (e.g. "USB debugging is off" -> opens Developer options).
+    Any feature that fails says so on screen once (toast/banner), never only in CrashGuard. Small banner on Home when something important is off. Folds in task 15.
+20. **One Home, four Settings pages.** Drop the Lite/Showcase choice: artwork when a TMDB key is set, the warm gradient + greeting when not (`home-day/-night/-nokey`).
+    Settings left rail: **Home** (apps, order, hidden apps, artwork on/off + key), **Remote** (Quick panel, button actions), **Screensaver**, **TV** (Status,
+    Tidy up, Updates, About, Advanced). Advanced holds: Home-key catcher, Restore Google TV, Learn a button, Tune picks, debug info. Migrate existing prefs silently.
+21. **Night across the whole app (21:00-05:00).** One night phase shared by Home, Quick panel and screensavers: near-black backgrounds, text ~60%, artwork dimmed
+    ~40%, no bright whites. Includes task 18. This is Afterglow's signature: a TV home that knows it's night.
+22. **Hide the taste knobs.** More of/Less of, languages, genres, "Open titles with" move to Advanced -> Tune picks with good defaults (region from the TV locale).
+23. **Tidy up my TV, one button.** Speed up becomes "Tidy up my TV (recommended)" applying the verified-safe preset; "Customise" opens today's list. Restore stays.
+24. **Remote keys just work.** Ship known key codes for TCL and Google remotes (Netflix 4062, Prime 4099, Settings 83, YouTube when learned) so mapping needs no
+    learning; Learn a button moves to Advanced.
+25. **Home details.** First favourite focused on open (one press to the top app); one row of favourites + "All apps"; a one-time "Hold OK for options" hint;
+    sleep-timer chip near the clock while a timer runs; no boxed logos ever (task 16, else clean text title).
+26. **Quick panel as the star** (`panel.png`): Now playing on top, then big tiles: Sleep timer (countdown ring), Picture mode, Sound mode, Screensaver now,
+    Turn off, All settings. Fewer, bigger tiles; soft open sound. Picture/Sound mode only if the TV exposes them (check TCL intents; else leave out).
+27. **First run in three screens** (`setup-1..3`): Your apps (most-used pre-ticked) -> Make Afterglow your Home (with the one-time "Your TV asks once. Tick
+    Always allow." USB debugging explainer) -> All set. Every other permission is asked only when its feature is switched on.
+28. **One design sheet.** One font (Outfit 300/500), one glass style, one motion curve, fewer borders/labels, more empty space; check every screen against
+    `docs/design/v3/`. Update the Design section below when v3 is approved.
+29. **Ship 1.0 properly:** after 17-28 + the pending TV tests: README + website with real screenshots, a 20-s video, one line: "The calm, fast home for your
+    Google TV." Gates: cold start < 0.5 s, one press to the top app, no feature can fail silently.
 Decided NOT to add (owner, 12 Nov): universal search, "Jump back in"/where to watch/watchlist (the owner's movie app does that), kids/guest mode, bedtime,
 movie-night, inputs tile.
 
