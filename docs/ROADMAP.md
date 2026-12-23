@@ -58,7 +58,7 @@ Decided NOT to build: HDMI inputs row, weather, themes, settings backup for a se
    NOT added: AirPlay (`com.tcl.airplay2`, `com.mediatek.AirplayAPK`, `com.mediatek.airplaydaemon`) and `com.tcl.miracast` (owner uses them sometimes).
    Never listed: mediashell (Chromecast), katniss (voice), netflix.tokenmanager, ui_mediaCenter, gamebar, factory.view. All stay unticked by default.
 10. Release 1.0 after 1-3 and 9.
-11. **Remove the phone companion** (owner, 6 Dec: "doesn't work, useless, not needed"; replaces the M11 companion). Delete it completely, no setting left behind:
+11. **Remove the phone companion** [BUILT (M15), awaiting TV test] (owner, 6 Dec: "doesn't work, useless, not needed"; replaces the M11 companion). Delete it completely, no setting left behind:
     `companion/` package (Controller, Store, Server, Service, Logic, Api, Backup), `settings/CompanionPage.kt` and its Settings entry, the companion
     foreground service + manifest entries (and INTERNET use only if TMDB/updates don't need it: they do, keep it), prefs keys (clear them once on upgrade),
     the `qrcodegen` dependency, the `input keyevent` / `input text` whitelist patterns in `AdbShell` (only the companion used them), the M11 spec ->
@@ -88,13 +88,13 @@ rail of icon sections and glass rows).
     a. Before the first adb use (and on the Quick panel / Home button pages): one-time explainer "The TV will ask 'Allow USB debugging?'. That's Afterglow on this TV:
        tick Always allow." b. If debugging is off (`Settings.Global.ADB_ENABLED == 0`) while a feature needs it: a calm banner on Home and the Quick panel page naming
        what stopped working and how to turn it back on. c. Key watcher: back off reconnects (5 s -> 60 s max) when the connection is refused, so it never spams prompts.
-16. **Boxed title logos in the Showcase carousel** (owner, 3 Dec): some titles still show a box around the logo. Today's check (`ShowcaseLogic.logoIsBoxed`)
+16. **Boxed title logos in the Showcase carousel** [BUILT (M15), awaiting TV test] (owner, 3 Dec): some titles still show a box around the logo. Today's check (`ShowcaseLogic.logoIsBoxed`)
     only catches a box that fills the image's outer 4% edge with alpha > 200, so it misses: a box inset from the edge (transparent margin, then the box),
     rounded corners, semi-transparent boxes (alpha 100-200) and top/bottom bars only. Fix: trim the transparent margin first (bounding box of alpha > 24),
     then test that box's edge band with a lower alpha bar (> 120) and a "mostly one colour" check, so real logos with a thick outline aren't rejected.
     (It already tries up to 5 English/no-language logos, then the text title.) Unit tests with synthetic boxed/inset/rounded/clean logos.
     Owner to send 1-2 photos and the titles, to confirm it's the logo image and not our own card border.
-17. **Sleep timer didn't turn the TV off** (owner, 20 Dec: 45 min set, TV still on 5 h later). Suspects: (a) `input keyevent KEYCODE_SLEEP` over loopback adb is
+17. **Sleep timer didn't turn the TV off** [BUILT (M15), awaiting TV test] (owner, 20 Dec: 45 min set, TV still on 5 h later). Suspects: (a) `input keyevent KEYCODE_SLEEP` over loopback adb is
     ignored by the TCL or the adb call failed (error only goes to CrashGuard, silently); (b) the KeyWatchService was killed and restarted after the end time, and
     `SleepTimer.plan` drops a passed timer. Owner checks: Quick panel "Turn off now", About -> last problem, a 15-min timer (does the 1-min warning show?).
     Fix: exact `AlarmManager` alarm (setExactAndAllowWhileIdle) as the clock instead of a coroutine delay; on firing try KEYCODE_SLEEP, then KEYCODE_POWER if the

@@ -31,14 +31,17 @@ class ShowcasePicksTest {
 
     private fun image(w: Int, h: Int, fill: (Int, Int) -> Int): IntArray = IntArray(w * h) { fill(it % w, it / w) }
 
+    /** Letter-like content: vertical strokes with gaps, in two colours. */
+    private val glyph: (Int, Int) -> Int = { x, _ -> if (x % 6 < 3) (if (x % 12 < 6) opaque else 0xFFCC8833.toInt()) else 0 }
+
     @Test
     fun solidLogoIsRejected() {
         assertTrue(ShowcaseLogic.logoIsBoxed(image(100, 50) { _, _ -> opaque }, 100, 50))
     }
 
     @Test
-    fun transparentLogoWithCentredTextIsKept() {
-        val px = image(100, 50) { x, y -> if (x in 20..79 && y in 10..39) opaque else 0 }
+    fun transparentLogoWithGlyphsIsKept() {
+        val px = image(100, 50) { x, y -> if (x in 20..79 && y in 10..39) glyph(x, y) else 0 }
         assertFalse(ShowcaseLogic.logoIsBoxed(px, 100, 50))
         assertFalse(ShowcaseLogic.logoIsBoxed(IntArray(100 * 50), 100, 50))
     }
@@ -50,22 +53,70 @@ class ShowcasePicksTest {
     }
 
     @Test
-    fun onlyAFewBorderPixelsOpaqueIsKept() {
-        // The left 4 columns only: 200 of the 768 border pixels (26%).
-        val px = image(100, 50) { x, _ -> if (x < 4) opaque else 0 }
-        assertFalse(ShowcaseLogic.logoIsBoxed(px, 100, 50))
+    fun tinyStripIsTooSmallToJudge() {
+        assertFalse(ShowcaseLogic.logoIsBoxed(image(100, 50) { x, _ -> if (x < 4) opaque else 0 }, 100, 50))
     }
 
     @Test
-    fun alphaMustBeAbove200() {
-        assertFalse(ShowcaseLogic.logoIsBoxed(image(100, 50) { _, _ -> 0xC8336699.toInt() }, 100, 50)) // alpha 200
-        assertTrue(ShowcaseLogic.logoIsBoxed(image(100, 50) { _, _ -> 0xC9336699.toInt() }, 100, 50)) // alpha 201
+    fun boxInsetFromTheImageEdgeIsRejected() {
+        val px = image(200, 100) { x, y -> if (x in 20..179 && y in 15..84) opaque else 0 }
+        assertTrue(ShowcaseLogic.logoIsBoxed(px, 200, 100))
+        // text inside the inset box (box colour differs from the text)
+        val withText = image(200, 100) { x, y ->
+            if (x in 20..179 && y in 15..84) (if (x in 60..140 && y in 40..60 && x % 6 < 3) 0xFFFFFFFF.toInt() else opaque) else 0
+        }
+        assertTrue(ShowcaseLogic.logoIsBoxed(withText, 200, 100))
+    }
+
+    @Test
+    fun roundedBoxIsRejected() {
+        val r = 12
+        val px = image(100, 50) { x, y ->
+            val cx = if (x < r) r - x else if (x >= 100 - r) x - (100 - r - 1) else 0
+            val cy = if (y < r) r - y else if (y >= 50 - r) y - (50 - r - 1) else 0
+            if (cx * cx + cy * cy <= r * r) opaque else 0
+        }
+        assertTrue(ShowcaseLogic.logoIsBoxed(px, 100, 50))
+    }
+
+    @Test
+    fun semiTransparentBoxIsRejected() {
+        assertTrue(ShowcaseLogic.logoIsBoxed(image(100, 50) { _, _ -> 0x96336699.toInt() }, 100, 50)) // alpha 150
+        assertFalse(ShowcaseLogic.logoIsBoxed(image(100, 50) { _, _ -> 0x78336699 }, 100, 50)) // alpha 120: not solid enough
+    }
+
+    @Test
+    fun topAndBottomBarsAreRejected() {
+        val px = image(100, 50) { x, y -> if (y < 4 || y >= 46) opaque else if (y in 15..35) glyph(x, y) else 0 }
+        assertTrue(ShowcaseLogic.logoIsBoxed(px, 100, 50))
+        // one underline only is a normal logo
+        val underline = image(100, 50) { x, y -> if (y >= 46) opaque else if (y in 5..35) glyph(x, y) else 0 }
+        assertFalse(ShowcaseLogic.logoIsBoxed(underline, 100, 50))
+    }
+
+    @Test
+    fun cleanLogoWithThickOutlineIsKept() {
+        // Dark strokes with a thick white outline and gaps between letters; the outline reaches both sides but only half of top and bottom.
+        val px = image(160, 60) { x, y ->
+            when {
+                x < 10 || x >= 147 || y < 8 || y >= 52 -> 0
+                (x - 10) % 30 in 4..11 -> 0xFF202020.toInt()
+                (x - 10) % 30 in 0..16 -> 0xFFFFFFFF.toInt()
+                else -> 0
+            }
+        }
+        assertFalse(ShowcaseLogic.logoIsBoxed(px, 160, 60))
+    }
+
+    @Test
+    fun alphaMustBeAbove120() {
+        assertTrue(ShowcaseLogic.logoIsBoxed(image(100, 50) { _, _ -> 0x79336699 }, 100, 50)) // alpha 121 -> solid
     }
 
     @Test
     fun syntheticBitmaps() {
         val bmp = Bitmap.createBitmap(100, 50, Bitmap.Config.ARGB_8888)
-        for (x in 20..79) for (y in 10..39) bmp.setPixel(x, y, opaque)
+        for (x in 20..79) for (y in 10..39) bmp.setPixel(x, y, glyph(x, y))
         val px = IntArray(100 * 50)
         bmp.getPixels(px, 0, 100, 0, 0, 100, 50)
         assertFalse(ShowcaseLogic.logoIsBoxed(px, 100, 50))

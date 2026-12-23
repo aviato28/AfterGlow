@@ -15,9 +15,8 @@ import android.os.PowerManager
 import com.nbansal.afterglow.R
 import com.nbansal.afterglow.core.AfterglowApp
 import com.nbansal.afterglow.core.CrashGuard
-import com.nbansal.afterglow.panel.SleepTimer
+import com.nbansal.afterglow.panel.SleepAlarm
 import com.nbansal.afterglow.panel.SleepWarning
-import com.nbansal.afterglow.panel.sleepTv
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -126,7 +125,7 @@ class KeyWatchService : Service() {
         KeyWatch.source = "none"
     }
 
-    /** The end time lives in DataStore, so a restarted service picks the timer up again ([SleepTimer.plan] drops one that has passed). */
+    /** The end time lives in DataStore, so a restarted service picks the timer up again ([SleepTimer.plan] drops one that ended over 10 minutes ago). */
     private fun armSleepTimer() {
         sleepJob = scope.launch {
             val prefs = (application as AfterglowApp).model.prefs
@@ -134,17 +133,8 @@ class KeyWatchService : Service() {
             KeyWatch.sleepFlow.collectLatest { end ->
                 runCatching { prefs.setSleepEnd(end) }
                 SleepWarning.hide()
-                val plan = SleepTimer.plan(end, System.currentTimeMillis())
-                if (plan == null) {
-                    if (end != 0L) KeyWatch.setSleepEnd(0L)
-                } else {
-                    delay(plan.warnAfterMs)
-                    SleepWarning.show(this@KeyWatchService)
-                    delay(plan.sleepAfterMs - plan.warnAfterMs)
-                    SleepWarning.hide()
-                    sleepTv(this@KeyWatchService) // before clearing: the new value would cancel this block
-                    KeyWatch.setSleepEnd(0L)
-                }
+                // The alarms (exact, see SleepAlarm) are the clock; this only hands them the end time.
+                if (!SleepAlarm.schedule(this@KeyWatchService, end, System.currentTimeMillis()) && end != 0L) KeyWatch.setSleepEnd(0L)
             }
         }
     }
@@ -197,7 +187,6 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
             val pending = goAsync()
-            com.nbansal.afterglow.companion.CompanionService.startIfOn(context)
             runCatching { (context.applicationContext as com.nbansal.afterglow.core.AfterglowApp).model.checkFirmware() }
             KeyWatchService.startIfOn(context) { pending.finish() }
         } else if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {

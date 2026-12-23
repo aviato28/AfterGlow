@@ -36,9 +36,6 @@ import com.nbansal.afterglow.keys.KeyWatch
 import com.nbansal.afterglow.keys.KeyWatchService
 import com.nbansal.afterglow.keys.QuickPanelController
 import com.nbansal.afterglow.settings.QuickPanelPage
-import com.nbansal.afterglow.settings.CompanionPage
-import com.nbansal.afterglow.settings.PairPhonePage
-import com.nbansal.afterglow.companion.CompanionService
 import com.nbansal.afterglow.onboarding.OnboardingScreen
 import com.nbansal.afterglow.onboarding.OnboardingStep
 import com.nbansal.afterglow.settings.AboutPage
@@ -73,7 +70,6 @@ import com.nbansal.afterglow.ui.Ag
 import com.nbansal.afterglow.ui.IconBolt
 import com.nbansal.afterglow.ui.IconHome
 import com.nbansal.afterglow.ui.IconInfo
-import com.nbansal.afterglow.ui.IconPhone
 import com.nbansal.afterglow.ui.IconPicture
 import com.nbansal.afterglow.ui.IconRemote
 import com.nbansal.afterglow.ui.LocalAccent
@@ -154,7 +150,6 @@ class HomeActivity : ComponentActivity() {
         model.checkFirmware()
         model.showcase.refreshIfDue()
         KeyWatchService.startIfOn(this)
-        CompanionService.startIfOn(this)
     }
 
     override fun onResume() {
@@ -162,7 +157,6 @@ class HomeActivity : ComponentActivity() {
         resumed = true
         // The system may have stopped the key-watch service (low memory, an update): bring it back when the switch is on.
         if (!KeyWatch.running) KeyWatchService.startIfOn(this)
-        CompanionService.startIfOn(this)
     }
 
     override fun onPause() {
@@ -243,10 +237,6 @@ class HomeActivity : ComponentActivity() {
                 SettingsRow("Remote buttons", "${model.state.buttons.size}") { screen = Screen.RemoteButtons },
                 SettingsRow("Quick panel", if (model.state.quickPanel) "On" else "Off") { screen = Screen.QuickPanel },
             ),
-        ),
-        SettingsSection(
-            "Phone companion", "Control Afterglow from your phone", IconPhone,
-            listOf(SettingsRow("Phone companion", if (model.companion.enabled) "On" else "Off") { screen = Screen.PhoneCompanion }),
         ),
         SettingsSection(
             "Screensaver", "What shows when the TV is idle", IconPicture,
@@ -331,8 +321,6 @@ class HomeActivity : ComponentActivity() {
             Screen.Hidden -> HiddenAppsPage(model)
             Screen.RemoteButtons -> RemoteButtonsPage(model, learning, learned, onLearn = { learning = true }, onPicked = { learned = null })
             Screen.QuickPanel -> QuickPanelPage(model)
-            Screen.PhoneCompanion -> CompanionPage(model, onPair = { screen = Screen.PairPhone })
-            Screen.PairPhone -> PairPhonePage(model, onDone = { screen = Screen.PhoneCompanion })
             Screen.Packages -> PackagesPage()
             Screen.About -> AboutPage(model)
         }

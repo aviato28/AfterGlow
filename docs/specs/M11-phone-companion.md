@@ -1,5 +1,7 @@
 # M11 — Phone companion (ROADMAP task 11)
 
+**Removed** (M15, owner 6 Dec: doesn't work, not needed). Kept for history only; do not build from it.
+
 Read `CLAUDE.md` (network rule: a local-network server is allowed only while the companion is switched on), ROADMAP task 11, mockups
 `docs/design/v2/companion-tv.png` and `companion-phone.png`. Read only `keys/` (service pattern), `takeover/AdbShell.kt` (+ whitelist), `data/Prefs.kt`,
 `core/AppModel.kt`, the settings navigation/pages you touch, `HomeActivity.kt`, `AndroidManifest.xml`, `app/build.gradle.kts`, tests.

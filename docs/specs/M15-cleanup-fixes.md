@@ -18,3 +18,10 @@ No new dependencies (task 11 removes one).
 Tests: `./gradlew :app:testDebugUnitTest :app:assembleDebug` must pass locally (SDK at /opt/android-sdk; `local.properties` exists, gitignored).
 Acceptance: commit locally on the current branch (one commit per task is fine), never push; ROADMAP tasks 11/16/17 -> "BUILT (M15), awaiting TV test".
 List anything not done in a "## Not done" section at the end of this spec.
+
+## Not done
+- Website (`nbansal28-site`) not touched, as instructed: its "Phone companion" card and FAQ/privacy mention still need removing.
+- Not tested on a TV: exact alarm behaviour, KEYCODE_SLEEP/POWER, the failure overlay, logo check on real TMDB logos.
+- Logo check is stricter than "edge band > 120" alone: all four sides must be solid (or top and bottom bars), otherwise clean logos with
+  vertical strokes at both ends were rejected. Pill-shaped boxes with very round ends may slip through.
+

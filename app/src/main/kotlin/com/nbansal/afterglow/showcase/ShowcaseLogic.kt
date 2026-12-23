@@ -44,24 +44,64 @@ object ShowcaseLogic {
     }
 
     /**
-     * True when a decoded logo has a solid box around it: more than 60% of the pixels in its outer 4% border have alpha above 200.
-     * [pixels] are ARGB, row by row, [width] x [height].
+     * True when a decoded logo sits on a box. [pixels] are ARGB, row by row, [width] x [height].
+     * 1. Trim the transparent margin: the bounding box of pixels with alpha > 24 (so a box inset from the image edge still counts).
+     * 2. In that box, take the edge band (4% of its size, at least 1 px). A pixel is "solid" when alpha > 120 (catches semi-transparent boxes).
+     * 3. Boxed when the top and bottom strips are each more than 60% solid and the left and right ones more than 40% (rounded corners),
+     *    each mostly one colour (dominant colour >= 60% of its solid pixels); or when top and bottom are both over 85% (bars).
+     * The sides alone never count: letters like H or E at both ends of a clean logo fill them.
      */
     fun logoIsBoxed(pixels: IntArray, width: Int, height: Int): Boolean {
         if (width <= 0 || height <= 0 || pixels.size < width * height) return false
-        val bx = maxOf(1, width * 4 / 100)
-        val by = maxOf(1, height * 4 / 100)
-        var total = 0
-        var opaque = 0
-        for (y in 0 until height) {
-            val innerY = y >= by && y < height - by
-            for (x in 0 until width) {
-                if (innerY && x >= bx && x < width - bx) continue
-                total++
-                if ((pixels[y * width + x] ushr 24) > 200) opaque++
+        var x0 = width; var y0 = height; var x1 = -1; var y1 = -1
+        for (y in 0 until height) for (x in 0 until width) {
+            if ((pixels[y * width + x] ushr 24) > 24) {
+                if (x < x0) x0 = x
+                if (x > x1) x1 = x
+                if (y < y0) y0 = y
+                if (y > y1) y1 = y
             }
         }
-        return total > 0 && opaque * 100 > total * 60
+        val cw = x1 - x0 + 1
+        val ch = y1 - y0 + 1
+        if (x1 < 0 || cw < 16 || ch < 8) return false // nothing there, or too small to judge
+        val bx = maxOf(1, cw * 4 / 100)
+        val by = maxOf(1, ch * 4 / 100)
+        val top = Strip(); val bottom = Strip(); val left = Strip(); val right = Strip()
+        for (y in y0..y1) for (x in x0..x1) {
+            val inTop = y < y0 + by
+            val inBottom = y > y1 - by
+            val inLeft = x < x0 + bx
+            val inRight = x > x1 - bx
+            if (!inTop && !inBottom && !inLeft && !inRight) continue
+            val p = pixels[y * width + x]
+            val solid = (p ushr 24) > 120
+            if (inTop) top.add(p, solid)
+            if (inBottom) bottom.add(p, solid)
+            if (inLeft) left.add(p, solid)
+            if (inRight) right.add(p, solid)
+        }
+        val box = top.boxy(60) && bottom.boxy(60) && left.boxy(40) && right.boxy(40)
+        return box || (top.boxy(85) && bottom.boxy(85))
+    }
+
+    /** Counts of one strip of the edge band: pixels, solid pixels, and solid pixels per coarse colour. */
+    private class Strip {
+        var total = 0
+        var solid = 0
+        private val colours = HashMap<Int, Int>()
+
+        fun add(argb: Int, isSolid: Boolean) {
+            total++
+            if (!isSolid) return
+            solid++
+            val key = ((argb shr 21) and 7 shl 6) or ((argb shr 13) and 7 shl 3) or ((argb shr 5) and 7)
+            colours[key] = (colours[key] ?: 0) + 1
+        }
+
+        /** More than [percent]% solid, and one colour is at least 60% of the solid pixels. */
+        fun boxy(percent: Int): Boolean =
+            total > 0 && solid * 100 > total * percent && (colours.values.maxOrNull() ?: 0) * 100 >= solid * 60
     }
 
     /** Showcase is offered from 2.3 GB of total RAM (a "3 GB" TV reports about 2.5-2.9 GB). */

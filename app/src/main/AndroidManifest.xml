@@ -16,6 +16,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Sleep timer: an exact alarm (falls back to an alarm-clock alarm when the TV does not grant exact alarms) and a short wake lock while turning the TV off. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- Showcase > Watch: which apps open TMDB links. -->
     <queries>
@@ -102,15 +105,7 @@
                 android:value="Watches remote-control key presses so the TV's Settings and app buttons work while another app is in front." />
         </service>
 
-        <!-- Phone companion (opt-in, Settings > Phone companion): serves a small page to phones on the home network. -->
-        <service
-            android:name=".companion.CompanionService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Serves the phone companion page on the home network so a phone can type and steer the TV." />
-        </service>
+        <receiver android:name=".panel.SleepReceiver" android:exported="false" />
 
         <!-- Does nothing with notifications: only lets Quick panel's Now playing card list media sessions (enabled over adb). -->
         <service
