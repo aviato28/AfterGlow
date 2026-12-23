@@ -33,8 +33,8 @@ data class PrefState(
     val sleepEndMs: Long = 0L,
     /** Optional first name for the greeting; "" = none. */
     val userName: String = "",
-    /** Settings > Look: Showcase home (TMDB artwork) instead of Lite. */
-    val showcase: Boolean = false,
+    /** Settings > Home > Artwork. Stored under the old Lite/Showcase key: an explicit "Lite" stays off, never chosen = on (used once a key is set). */
+    val artwork: Boolean = true,
     /** TMDB v3 key or v4 token. Stored here only: never logged, never in the repo. */
     val tmdbKey: String = "",
     /** Package that opens TMDB links when Watch is pressed; "" = not chosen. */
@@ -65,7 +65,7 @@ class Prefs(context: Context) {
             quickPanel = p[QUICK_PANEL] ?: false,
             sleepEndMs = p[SLEEP_END] ?: 0L,
             userName = p[USER_NAME] ?: "",
-            showcase = p[SHOWCASE] ?: false,
+            artwork = p[SHOWCASE] ?: true,
             tmdbKey = p[TMDB_KEY] ?: "",
             openWith = p[OPEN_WITH] ?: "",
             firmwareFlag = p[FW_FLAG] ?: false,
@@ -95,7 +95,7 @@ class Prefs(context: Context) {
 
     suspend fun setUserName(name: String) = edit { if (name.isEmpty()) it.remove(USER_NAME) else it[USER_NAME] = name }
 
-    suspend fun setShowcase(on: Boolean) = edit { it[SHOWCASE] = on }
+    suspend fun setArtwork(on: Boolean) = edit { it[SHOWCASE] = on }
 
     suspend fun setTmdbKey(key: String) = edit { if (key.isEmpty()) it.remove(TMDB_KEY) else it[TMDB_KEY] = key }
 

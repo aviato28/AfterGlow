@@ -30,7 +30,6 @@ const val IconPause = "M8 5v14M16 5v14"
 // Settings rail.
 const val IconHome = "M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"
 const val IconRemote = "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 7h.01M9 12h6M9 16h6"
-const val IconBolt = "M13 2 4 14h7l-1 8 9-12h-7z"
 const val IconInfo = "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01"
 
 @Composable

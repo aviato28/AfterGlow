@@ -17,6 +17,17 @@ object Debloat {
     )
     private val ProtectedPrefixes = listOf("com.google.android.gms.", "com.google.android.gsf.")
 
+    /**
+     * "Tidy up my TV": the packages verified safe on a real TV (already off on the owner's TCL, ROADMAP task 9). dreamx and every
+     * warned item are never part of it.
+     */
+    val Recommended = setOf(
+        "com.tcl.tv.tclhome_passive", "com.tcl.channelplus", "com.tcl.partnercustomizer", "com.tcl.interactive",
+        "com.tcl.exhibit", "com.tcl.esticker", "com.tcl.ocean.instructions", "com.tcl.repairguide",
+    )
+
+    fun recommended(offered: List<DebloatItem>): Set<String> = offered.map { it.pkg }.filter { it in Recommended }.toSet()
+
     fun isProtected(pkg: String, homePackages: Collection<String> = emptyList()) =
         Takeover.isProtected(pkg) || pkg in ProtectedExtra || ProtectedPrefixes.any { pkg.startsWith(it) } || pkg in homePackages
 

@@ -104,6 +104,12 @@ object ShowcaseLogic {
             total > 0 && solid * 100 > total * percent && (colours.values.maxOrNull() ?: 0) * 100 >= solid * 60
     }
 
+    /** TMDB region: the TV locale's country, India when the locale has none. */
+    fun region(locale: java.util.Locale = java.util.Locale.getDefault()): String =
+        locale.country.takeIf { c -> c.length == 2 && c.all { it in 'A'..'Z' } } ?: DEFAULT_REGION
+
+    const val DEFAULT_REGION = "IN"
+
     /** Showcase is offered from 2.3 GB of total RAM (a "3 GB" TV reports about 2.5-2.9 GB). */
     fun ramOk(totalBytes: Long): Boolean = totalBytes >= MIN_RAM_BYTES
 
@@ -167,7 +173,7 @@ object ShowcaseLogic {
     fun watch(context: Context, title: ShowTitle, pkg: String): String? {
         val openers = openers(context)
         if (openers.isEmpty()) return "No app on this TV opens TMDB links"
-        if (pkg.isEmpty() || openers.none { it.first == pkg }) return "Choose an app in Settings > Look > Open titles with"
+        if (pkg.isEmpty() || openers.none { it.first == pkg }) return "Choose an app in Settings > TV > Advanced > Tune picks"
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(Tmdb.watchUrl(title))).setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return try {
             context.startActivity(intent)

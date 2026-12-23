@@ -33,6 +33,16 @@ class SpeedUpTest {
     }
 
     @Test
+    fun recommendedPresetIsSafeAndNeverDreamx() {
+        val all = Debloat.parse(shipped)
+        val preset = Debloat.recommended(all)
+        assertEquals(Debloat.Recommended, preset)
+        assertFalse("com.google.android.apps.tv.dreamx" in preset)
+        preset.forEach { assertFalse(it, Debloat.isProtected(it)) }
+        assertTrue(Debloat.recommended(emptyList()).isEmpty())
+    }
+
+    @Test
     fun manufacturerFileName() {
         assertEquals("debloat/tcl.txt", Debloat.assetFor("TCL"))
         assertEquals("debloat/tclcorp.txt", Debloat.assetFor("TCL Corp."))

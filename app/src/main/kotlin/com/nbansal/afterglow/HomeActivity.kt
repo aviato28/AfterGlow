@@ -47,9 +47,23 @@ import com.nbansal.afterglow.settings.QuickPanelPage
 import com.nbansal.afterglow.onboarding.OnboardingScreen
 import com.nbansal.afterglow.onboarding.OnboardingStep
 import com.nbansal.afterglow.settings.AboutPage
+import com.nbansal.afterglow.saver.Saver
+import com.nbansal.afterglow.settings.AppOrderPage
+import com.nbansal.afterglow.settings.AppsOnHomePage
+import com.nbansal.afterglow.settings.ArtworkPage
+import com.nbansal.afterglow.settings.DebugPage
+import com.nbansal.afterglow.settings.ScreensaverPage
+import com.nbansal.afterglow.settings.SettingsActions
+import com.nbansal.afterglow.settings.SettingsValues
+import com.nbansal.afterglow.settings.TunePicksPage
+import com.nbansal.afterglow.settings.UpdatesPage
+import com.nbansal.afterglow.settings.advancedRows
+import com.nbansal.afterglow.settings.openAccessibilitySettings
+import com.nbansal.afterglow.settings.settingsSections
+import com.nbansal.afterglow.settings.versionName
+import com.nbansal.afterglow.takeover.TakeoverStep
 import com.nbansal.afterglow.settings.HiddenAppsPage
 import com.nbansal.afterglow.settings.HomeButtonPage
-import com.nbansal.afterglow.settings.LookPage
 import com.nbansal.afterglow.settings.OpenWithPage
 import com.nbansal.afterglow.showcase.ShowTitle
 import com.nbansal.afterglow.showcase.ShowcaseLogic
@@ -59,7 +73,6 @@ import com.nbansal.afterglow.ui.FirmwareDialog
 import com.nbansal.afterglow.settings.PackagesPage
 import com.nbansal.afterglow.settings.RemoteButtonsPage
 import com.nbansal.afterglow.settings.SettingsPage
-import com.nbansal.afterglow.settings.SettingsRow
 import com.nbansal.afterglow.settings.SpeedUpPage
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -72,14 +85,8 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import com.nbansal.afterglow.settings.SettingsHub
 import com.nbansal.afterglow.settings.SettingsHubState
-import com.nbansal.afterglow.settings.SettingsSection
 import com.nbansal.afterglow.ui.AccentHolder
 import com.nbansal.afterglow.ui.Ag
-import com.nbansal.afterglow.ui.IconBolt
-import com.nbansal.afterglow.ui.IconHome
-import com.nbansal.afterglow.ui.IconInfo
-import com.nbansal.afterglow.ui.IconPicture
-import com.nbansal.afterglow.ui.IconRemote
 import com.nbansal.afterglow.ui.LocalAccent
 import com.nbansal.afterglow.ui.AfterglowBackground
 import com.nbansal.afterglow.ui.MenuRow
@@ -117,7 +124,8 @@ class HomeActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (inOnboarding()) {
-                    if (model.onboarding.step == OnboardingStep.Welcome) { if (screen == Screen.Onboarding) screen = Screen.Settings }
+                    if (model.takeover.step != TakeoverStep.Idle) model.takeover.cancel()
+                    else if (model.onboarding.step == OnboardingStep.Apps) { if (screen == Screen.Onboarding) screen = Screen.Settings }
                     else model.onboarding.back()
                     return
                 }
@@ -232,44 +240,46 @@ class HomeActivity : ComponentActivity() {
 
     private val hubState = SettingsHubState()
 
-    private fun settingsSections(): List<SettingsSection> = listOf(
-        SettingsSection(
-            "Home & look", "Name, theme and the Home button", IconHome,
-            listOf(
-                SettingsRow("Your name", model.state.userName.ifEmpty { "Not set" }) { nameDialog = true },
-                SettingsRow("Look", if (model.showcaseOn) "Showcase" else "Lite") { screen = Screen.Look },
-                SettingsRow("Home button", Takeover.homeLabel(this)) { screen = Screen.HomeButton },
-                SettingsRow("Hidden apps", "${model.hiddenApps.size}") { screen = Screen.Hidden },
-            ),
-        ),
-        SettingsSection(
-            "Remote & panel", "Buttons and the quick panel", IconRemote,
-            listOf(
-                SettingsRow("Remote buttons", "${model.state.buttons.size}") { screen = Screen.RemoteButtons },
-                SettingsRow("Quick panel", if (model.state.quickPanel) "On" else "Off") { screen = Screen.QuickPanel },
-            ),
-        ),
-        SettingsSection(
-            "Screensaver", "What shows when the TV is idle", IconPicture,
-            listOf(
-                SettingsRow("Screensaver", com.nbansal.afterglow.saver.Saver.describe(android.provider.Settings.Secure.getString(contentResolver, "screensaver_components"))) { screen = Screen.Screensaver },
-            ),
-        ),
-        SettingsSection(
-            "Speed up my TV", "Switch off what you never use", IconBolt,
-            listOf(
-                SettingsRow("Speed up my TV") { screen = Screen.SpeedUp },
-                SettingsRow("Installed packages") { screen = Screen.Packages },
-            ),
-        ),
-        SettingsSection(
-            "About", "Status, version, updates and set up", IconInfo,
-            listOf(
-                SettingsRow("Status", statusSummary()) { screen = Screen.Status },
-                SettingsRow("About") { screen = Screen.About },
-                SettingsRow("Set up again") { model.restartOnboarding(); screen = Screen.Onboarding },
-            ),
-        ),
+    private val advancedFocus = mutableIntStateOf(0)
+
+    private fun settingsValues() = SettingsValues(
+        userName = model.state.userName,
+        appsOnHome = model.favourites.size,
+        hidden = model.hiddenApps.size,
+        artwork = when {
+            !model.showcaseAllowed -> "Not on this TV"
+            !model.state.artwork -> "Off"
+            model.state.tmdbKey.isBlank() -> "Add a key"
+            else -> "On"
+        },
+        tmdbKey = ShowcaseLogic.maskKey(model.state.tmdbKey),
+        buttons = model.state.buttons.size,
+        quickPanel = model.state.quickPanel,
+        saver = Saver.describe(android.provider.Settings.Secure.getString(contentResolver, "screensaver_components")),
+        status = statusSummary(),
+        switchedOff = model.state.disabledExtras.size,
+        updates = when {
+            model.updateAvailable -> "Update available"
+            model.latest != null -> "Up to date"
+            else -> "Not checked yet"
+        },
+        version = versionName(this),
+        home = Takeover.homeLabel(this),
+        catcherOn = Takeover.accessibilityOn(this),
+    )
+
+    private fun settingsActions() = SettingsActions(
+        open = {
+            if (it == Screen.Advanced) advancedFocus.intValue = 0
+            screen = it
+        },
+        editName = { nameDialog = true },
+        toggleArtwork = {
+            if (model.showcaseAllowed && model.state.tmdbKey.isNotBlank()) model.setArtwork(!model.state.artwork) else screen = Screen.Artwork
+        },
+        catcher = { openAccessibilitySettings(this) },
+        learn = { learning = true; screen = Screen.LearnButton },
+        setUpAgain = { model.restartOnboarding(); screen = Screen.Onboarding },
     )
 
     private fun statusSummary(): String {
@@ -282,7 +292,7 @@ class HomeActivity : ComponentActivity() {
             Fix.DeveloperOptions -> StatusReader.openDeveloperOptions(this)
             Fix.QuickPanelPage -> { KeyWatch.sleepFailed = false; screen = Screen.QuickPanel }
             Fix.RestartWatcher -> KeyWatchService.startIfOn(this)
-            Fix.LookPage -> screen = Screen.Look
+            Fix.ArtworkPage -> screen = Screen.Artwork
             Fix.CheckUpdates -> model.checkForUpdates()
             Fix.HomeButtonPage -> screen = Screen.HomeButton
         }
@@ -354,19 +364,28 @@ class HomeActivity : ComponentActivity() {
                 onOpen = { model.launch(it.pkg) },
                 onOptions = { optionsFor = it },
             )
-            Screen.Settings -> SettingsHub(settingsSections(), hubState)
+            Screen.Settings -> SettingsHub(settingsSections(settingsValues(), settingsActions()), hubState)
             Screen.Onboarding -> Unit
-            Screen.Look -> LookPage(model, onEditKey = { keyDialog = true }, onPickApp = { screen = Screen.OpenWith })
-            Screen.OpenWith -> OpenWithPage(model, onPicked = { screen = Screen.Look })
-            Screen.SpeedUp -> SpeedUpPage(model)
-            Screen.Screensaver -> com.nbansal.afterglow.settings.ScreensaverPage(model)
-            Screen.HomeButton -> HomeButtonPage(model)
+            Screen.AppsOnHome -> AppsOnHomePage(model)
+            Screen.AppOrder -> AppOrderPage(model)
             Screen.Hidden -> HiddenAppsPage(model)
-            Screen.RemoteButtons -> RemoteButtonsPage(model, learning, learned, onLearn = { learning = true }, onPicked = { learned = null })
+            Screen.Artwork -> ArtworkPage(model, onEditKey = { keyDialog = true })
             Screen.QuickPanel -> QuickPanelPage(model)
-            Screen.Packages -> PackagesPage()
-            Screen.About -> AboutPage(model)
+            Screen.RemoteButtons, Screen.LearnButton -> RemoteButtonsPage(
+                model, learning, learned, canLearn = current == Screen.LearnButton,
+                onLearn = { learning = true }, onPicked = { learned = null },
+            )
+            Screen.Screensaver -> ScreensaverPage(model)
             Screen.Status -> StatusPage(model, ::fix)
+            Screen.SpeedUp -> SpeedUpPage(model)
+            Screen.Updates -> UpdatesPage(model)
+            Screen.About -> AboutPage(model)
+            Screen.Advanced -> SettingsPage("Advanced", advancedRows(settingsValues(), settingsActions()), focus = advancedFocus)
+            Screen.HomeButton -> HomeButtonPage(model)
+            Screen.TunePicks -> TunePicksPage(model, onPickApp = { screen = Screen.OpenWith })
+            Screen.OpenWith -> OpenWithPage(model, onPicked = { screen = Screen.TunePicks })
+            Screen.Debug -> DebugPage()
+            Screen.Packages -> PackagesPage()
         }
         }
 

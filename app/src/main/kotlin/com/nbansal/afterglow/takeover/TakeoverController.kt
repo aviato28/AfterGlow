@@ -73,7 +73,7 @@ class TakeoverController(private val app: Application, private val prefs: Prefs)
                     adb.close()
                 }
             }
-            if (result is FlowResult.Stopped) Notice.show(app, "Restoring Google TV didn't work. Open Settings > Home button.")
+            if (result is FlowResult.Stopped) Notice.show(app, "Restoring Google TV didn't work. Open Settings > TV > Advanced.")
             finish(result)
         }
     }

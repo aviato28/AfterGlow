@@ -51,46 +51,65 @@ fun PackagesPage() {
 @Composable
 fun AboutPage(model: AppModel) {
     val context = LocalContext.current
-    var problemVersion by remember { mutableIntStateOf(0) }
     var noteVersion by remember { mutableIntStateOf(0) }
     val autoNote = remember(noteVersion) { CrashGuard.autoRestoreNote(context) }
-    val problem = remember(problemVersion) { CrashGuard.lastProblem(context) }
-    val latest = model.latest
-    val available = model.updateAvailable
     val rows = buildList {
         if (autoNote != null) add(SettingsRow("Dismiss", "crash note") {
             CrashGuard.dismissAutoRestoreNote(context)
             noteVersion++
         })
         add(SettingsRow("Version", versionName(context)) {})
-        add(
-            SettingsRow(
-                "Status",
-                when {
-                    available -> "Update available: ${latest?.tag?.removePrefix("v")}"
-                    latest != null -> "Up to date"
-                    else -> "Not checked yet"
-                },
-            ) {},
-        )
-        add(
-            SettingsRow(
-                if (available) "Download and install" else "Check for updates",
-                model.updateStatus.ifEmpty { null },
-            ) { if (available) model.downloadAndInstall() else model.checkForUpdates() },
-        )
-        add(SettingsRow(if (problem == null) "No problems so far" else "Clear last problem") {
-            CrashGuard.clearProblem(context)
-            problemVersion++
-        })
     }
-    val text = if (available) latest?.notes?.let { Versions.firstLines(it) } else problem?.lines()?.take(6)?.joinToString("\n")
     val autoText = autoNote?.let { "Afterglow crashed repeatedly at ${it.first} and gave Home back to Google TV" + if (it.second.isBlank()) "" else "\n${it.second}" }
-    val shown = listOfNotNull(autoText, text?.takeIf { it.isNotBlank() }, com.nbansal.afterglow.showcase.Tmdb.ATTRIBUTION).joinToString("\n\n")
+    val shown = listOfNotNull(autoText, com.nbansal.afterglow.showcase.Tmdb.ATTRIBUTION).joinToString("\n\n")
     SettingsPage(
         "About", rows,
-        headerHeight = if (available || autoNote != null) 440.dp else 280.dp,
+        headerHeight = if (autoNote != null) 440.dp else 200.dp,
         header = { Text(shown, style = Ag.Body.copy(color = Ag.Muted, fontSize = 22.sp), maxLines = 14) },
+    )
+}
+
+@Composable
+fun UpdatesPage(model: AppModel) {
+    val context = LocalContext.current
+    val latest = model.latest
+    val available = model.updateAvailable
+    val rows = listOf(
+        SettingsRow(
+            if (available) "Download and install" else "Check for updates",
+            model.updateStatus.ifEmpty { null },
+        ) { if (available) model.downloadAndInstall() else model.checkForUpdates() },
+        SettingsRow("Version", versionName(context)) {},
+        SettingsRow(
+            "Latest",
+            when {
+                available -> "Update available: ${latest?.tag?.removePrefix("v")}"
+                latest != null -> "Up to date"
+                else -> "Not checked yet"
+            },
+        ) {},
+    )
+    val notes = if (available) latest?.notes?.let { Versions.firstLines(it) }?.takeIf { it.isNotBlank() } else null
+    SettingsPage(
+        "Updates", rows, headerHeight = 280.dp,
+        header = notes?.let { { Text(it, style = Ag.Body.copy(color = Ag.Muted, fontSize = 22.sp), maxLines = 8) } },
+    )
+}
+
+/** Settings > TV > Advanced > Debug info: the last problem Afterglow caught. */
+@Composable
+fun DebugPage() {
+    val context = LocalContext.current
+    var problemVersion by remember { mutableIntStateOf(0) }
+    val problem = remember(problemVersion) { CrashGuard.lastProblem(context) }
+    val rows = listOf(SettingsRow(if (problem == null) "No problems so far" else "Clear last problem") {
+        CrashGuard.clearProblem(context)
+        problemVersion++
+    })
+    val text = problem?.lines()?.take(12)?.joinToString("\n") ?: "Nothing has gone wrong."
+    SettingsPage(
+        "Debug info", rows, headerHeight = 440.dp,
+        header = { Text(text, style = Ag.Body.copy(color = Ag.Muted, fontSize = 22.sp), maxLines = 14) },
     )
 }
 
@@ -98,11 +117,11 @@ fun AboutPage(model: AppModel) {
 fun buttonName(keyCode: Int): String = android.view.KeyEvent.keyCodeToString(keyCode).removePrefix("KEYCODE_")
 
 /**
- * Settings > Remote buttons. While [learning], the next press is captured before any mapping (HomeActivity and the key watcher both
+ * Settings > Remote > Button actions ([canLearn] = false) and TV > Advanced > Learn a button. While [learning], the next press is captured before any mapping (HomeActivity and the key watcher both
  * read [com.nbansal.afterglow.keys.KeyWatch.learning]); [learned]: a code was captured, pick the app for it. Learned buttons beat the built-ins.
  */
 @Composable
-fun RemoteButtonsPage(model: AppModel, learning: Boolean, learned: Int?, onLearn: () -> Unit, onPicked: () -> Unit) {
+fun RemoteButtonsPage(model: AppModel, learning: Boolean, learned: Int?, canLearn: Boolean, onLearn: () -> Unit, onPicked: () -> Unit) {
     val note: String
     val rows: List<SettingsRow>
     when {
@@ -126,15 +145,18 @@ fun RemoteButtonsPage(model: AppModel, learning: Boolean, learned: Int?, onLearn
                     if (!qp.busy) qp.setChannelOff(!channelOff)
                 },
             )
-            rows = listOf(SettingsRow("Learn a button", onClick = onLearn)) + channelRow +
+            val learnRow = if (canLearn) listOf(SettingsRow("Learn a button", onClick = onLearn)) else emptyList()
+            val all = learnRow + channelRow +
                 model.state.buttons.entries.sortedBy { it.key }.map { (code, pkg) ->
                     val builtIn = com.nbansal.afterglow.home.RemoteKeys.builtIn(code) != null
                     SettingsRow("${buttonName(code)} → ${names[pkg] ?: pkg}", if (builtIn) "OK: reset to default" else "OK to remove") {
                         model.unmapButton(code)
                     }
                 }
+            // Never an empty page: something must hold the focus.
+            rows = all.ifEmpty { listOf(SettingsRow("No buttons of your own yet", "Add one in TV > Advanced") {}) }
         }
     }
     val extra = model.quickPanel.message.takeIf { it.isNotEmpty() && !learning && learned == null }
-    SettingsPage("Remote buttons", rows, header = { Text(listOfNotNull(note, extra).joinToString("\n"), style = Ag.Body.copy(color = Ag.Muted, fontSize = 22.sp), maxLines = 4) })
+    SettingsPage(if (canLearn) "Learn a button" else "Button actions", rows, header = { Text(listOfNotNull(note, extra).joinToString("\n"), style = Ag.Body.copy(color = Ag.Muted, fontSize = 22.sp), maxLines = 4) })
 }

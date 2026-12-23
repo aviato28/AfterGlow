@@ -72,14 +72,18 @@ class AppModel(val app: Application) {
         get() = apps.filter { it.pkg in state.hidden }.map { Favourites.named(it, state.names) }
 
     val showcaseOn: Boolean
-        get() = state.showcase && showcaseAllowed
+        get() = state.artwork && state.tmdbKey.isNotBlank() && showcaseAllowed
 
-    fun setShowcase(on: Boolean) = scope.launch { prefs.setShowcase(on) }
+    fun setArtwork(on: Boolean) = scope.launch { prefs.setArtwork(on) }
     fun setTmdbKey(key: String) = scope.launch { prefs.setTmdbKey(key.trim()) }
     fun setOpenWith(pkg: String) = scope.launch { prefs.setOpenWith(pkg) }
 
     /** Opens the walk-through at the start, with today's favourites already ticked. */
     fun restartOnboarding() = onboarding.restart(state.favourites.orEmpty())
+
+    /** First-run ticks: what was opened from Afterglow if anything, else today's favourites (the defaults on a new install). */
+    fun initialPicks(): List<String> =
+        (if (state.onboarded) emptyList() else recentApps.map { it.pkg }).ifEmpty { state.favourites.orEmpty() }
 
     /** Greeting name from onboarding or Afterglow settings: trimmed, 20 characters at most, empty clears it. */
     fun setUserName(name: String) = scope.launch { prefs.setUserName(com.nbansal.afterglow.home.cleanName(name)) }

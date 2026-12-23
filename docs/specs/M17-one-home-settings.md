@@ -17,3 +17,14 @@ Read only files you change. No new dependencies. Don't restyle beyond what these
 
 Tests: update/replace affected screen tests; add a test that all old Settings functions are reachable in the new tree.
 `./gradlew :app:testDebugUnitTest :app:assembleDebug` pass. Commit locally, never push. ROADMAP 20/22/23/27 -> "BUILT (M17), awaiting TV test". "## Not done" at end.
+
+## Not done
+- Nothing checked on a real TV.
+- Home without artwork keeps today's layout (the `home-nokey.png` shelf/pill look is M18/task 25).
+- Most-used pre-ticks use only Afterglow's own recents (no usage-access permission), so a new install gets the usual defaults.
+
+Choices the spec left open:
+- The shipped debloat list ticks nothing, so the preset is the 8 packages verified safe in ROADMAP task 9 (`Debloat.Recommended`). It still asks to confirm.
+- Setup screen 2 has a "Not now" button, so nobody is forced into the takeover (which keeps both of its confirmations).
+- The old "Keep apps updating" (Play Store) setup step is gone with the move to three screens.
+- Settings > Home also holds "Your name"; Advanced also holds "Installed packages" and "Set up again".

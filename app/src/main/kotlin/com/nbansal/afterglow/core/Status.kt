@@ -17,7 +17,7 @@ enum class Feature(val label: String) {
 }
 
 /** The optional action behind a Fix button. */
-enum class Fix { DeveloperOptions, QuickPanelPage, RestartWatcher, LookPage, CheckUpdates, HomeButtonPage }
+enum class Fix { DeveloperOptions, QuickPanelPage, RestartWatcher, ArtworkPage, CheckUpdates, HomeButtonPage }
 
 /** One Status row: [sentence] is the single plain line shown for it. */
 data class StatusEntry(val feature: Feature, val health: Health, val sentence: String, val fix: Fix? = null)
@@ -95,14 +95,14 @@ object Status {
 
     private fun artwork(i: StatusInput) = when {
         !i.tmdbKeySet -> off(Feature.Artwork, "no TMDB key")
-        !i.artworkOn -> off(Feature.Artwork, "Showcase is switched off")
-        i.artworkError.isNotEmpty() -> problem(Feature.Artwork, i.artworkError, Fix.LookPage)
+        !i.artworkOn -> off(Feature.Artwork, "artwork is switched off")
+        i.artworkError.isNotEmpty() -> problem(Feature.Artwork, i.artworkError, Fix.ArtworkPage)
         else -> ok(Feature.Artwork, "TMDB key OK")
     }
 
     private fun updates(i: StatusInput) = when {
         i.updateCheckFailed -> problem(Feature.Updates, "could not check for updates", Fix.CheckUpdates)
-        i.updateAvailable -> ok(Feature.Updates, "An update is ready in About")
+        i.updateAvailable -> ok(Feature.Updates, "An update is ready in Updates")
         else -> ok(Feature.Updates, "Up to date")
     }
 

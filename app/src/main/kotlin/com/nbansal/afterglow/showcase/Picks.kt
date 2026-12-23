@@ -3,7 +3,7 @@ package com.nbansal.afterglow.showcase
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Settings > Look "More of / Less of" genres and the languages to favour. Genre ids are TMDB's (movie and tv lists merged). */
+/** Tune picks "More of / Less of" genres and the languages to favour. Genre ids are TMDB's (movie and tv lists merged). */
 data class Taste(
     val more: Set<Int> = emptySet(),
     val less: Set<Int> = emptySet(),
@@ -53,7 +53,7 @@ object Picks {
     const val REPEAT_MS = 3L * 24 * 60 * 60 * 1000
     const val PRUNE_MS = 7L * 24 * 60 * 60 * 1000
     const val PROVIDERS_MS = 7L * 24 * 60 * 60 * 1000
-    const val PROVIDERS = "/watch/providers/movie?language=en-US&watch_region=IN"
+    fun providersPath(region: String) = "/watch/providers/movie?language=en-US&watch_region=$region"
     const val TRENDING_DAY = "/trending/all/day?language=en-US"
     const val TRENDING_WEEK = "/trending/all/week?language=en-US"
     /** TMDB takes "|" as OR; it is sent percent-encoded. */
@@ -116,9 +116,9 @@ object Picks {
     // ---- queries ----------------------------------------------------------------------------------------------------------------------
 
     /** `discover` URL path. Providers, genres and language are only added when set. */
-    fun discoverPath(type: String, page: Int, providers: Collection<Int>, taste: Taste, language: String?): String {
+    fun discoverPath(type: String, page: Int, providers: Collection<Int>, taste: Taste, language: String?, region: String = ShowcaseLogic.DEFAULT_REGION): String {
         val sb = StringBuilder("/discover/").append(type).append("?language=en-US&sort_by=popularity.desc&page=").append(page)
-        if (providers.isNotEmpty()) sb.append("&watch_region=IN&with_watch_providers=").append(providers.sorted().joinToString(PIPE))
+        if (providers.isNotEmpty()) sb.append("&watch_region=").append(region).append("&with_watch_providers=").append(providers.sorted().joinToString(PIPE))
         if (taste.more.isNotEmpty()) sb.append("&with_genres=").append(taste.more.sorted().joinToString(PIPE))
         if (taste.less.isNotEmpty()) sb.append("&without_genres=").append(taste.less.sorted().joinToString(PIPE))
         if (language != null) sb.append("&with_original_language=").append(language)
@@ -130,23 +130,23 @@ object Picks {
      * 3 or more languages are chosen, since `with_original_language` takes one code), then trending day and week. Without providers also
      * popular, now playing in India and top rated. A single provider names every discover title; with several, [Picks.attribution] does.
      */
-    fun queries(providers: Map<Int, String>, taste: Taste): List<PoolQuery> {
+    fun queries(providers: Map<Int, String>, taste: Taste, region: String = ShowcaseLogic.DEFAULT_REGION): List<PoolQuery> {
         val out = ArrayList<PoolQuery>()
         val langs: List<String?> = if (taste.languages.isEmpty()) listOf(null) else taste.languages.sorted()
         if (providers.isNotEmpty() || taste.more.isNotEmpty() || taste.languages.isNotEmpty()) {
             val pages = if (langs.size <= 2) 2 else 1
             val via = if (providers.size == 1) providers.values.first() else ""
             for (type in listOf("movie", "tv")) for (lang in langs) for (page in 1..pages) {
-                out.add(PoolQuery(discoverPath(type, page, providers.keys, taste, lang), type, via))
+                out.add(PoolQuery(discoverPath(type, page, providers.keys, taste, lang, region), type, via))
             }
         }
         out.add(PoolQuery(TRENDING_DAY, ""))
         out.add(PoolQuery(TRENDING_WEEK, ""))
         if (providers.isEmpty()) {
-            out.add(PoolQuery("/movie/popular?language=en-US&region=IN", "movie"))
+            out.add(PoolQuery("/movie/popular?language=en-US&region=$region", "movie"))
             out.add(PoolQuery("/tv/popular?language=en-US", "tv"))
-            out.add(PoolQuery("/movie/now_playing?language=en-US&region=IN", "movie"))
-            out.add(PoolQuery("/movie/top_rated?language=en-US&region=IN", "movie"))
+            out.add(PoolQuery("/movie/now_playing?language=en-US&region=$region", "movie"))
+            out.add(PoolQuery("/movie/top_rated?language=en-US&region=$region", "movie"))
             out.add(PoolQuery("/tv/top_rated?language=en-US", "tv"))
         }
         return out

@@ -14,16 +14,44 @@ import com.nbansal.afterglow.showcase.Picks
 import com.nbansal.afterglow.showcase.ShowcaseLogic
 import com.nbansal.afterglow.ui.Ag
 
+/** Settings > Home > Artwork / TMDB key. [onEditKey] opens the key text box. */
+@Composable
+fun ArtworkPage(model: AppModel, onEditKey: () -> Unit) {
+    val allowed = model.showcaseAllowed
+    var confirmClear by remember { mutableStateOf(false) }
+    val rows = listOf(
+        SettingsRow("Artwork", if (!model.state.artwork) "Off" else if (model.state.tmdbKey.isBlank()) "Add a key" else if (allowed) "On" else "Off") {
+            if (allowed) model.setArtwork(!model.state.artwork)
+        },
+        SettingsRow("TMDB key", ShowcaseLogic.maskKey(model.state.tmdbKey), onEditKey),
+        SettingsRow("Test key", model.showcase.testStatus.ifEmpty { null }) { model.showcase.testKey(model.state.tmdbKey) },
+        SettingsRow("Clear key", if (confirmClear) "Press again to remove the key" else null) {
+            if (model.state.tmdbKey.isNotEmpty()) {
+                if (confirmClear) { model.setTmdbKey(""); confirmClear = false } else confirmClear = true
+            }
+        },
+    )
+    val note = buildList {
+        add(
+            if (allowed) "Artwork fills Home with TMDB pictures picked from what is trending and what your streaming apps carry. It needs your own free TMDB key (themoviedb.org > Settings > API)."
+            else "Artwork needs a TV with 3 GB of RAM. This TV has less, so it keeps the simple Home.",
+        )
+        if (model.showcase.error.isNotEmpty()) add(model.showcase.error)
+    }.joinToString("\n")
+    SettingsPage(
+        "Artwork", rows, headerHeight = 210.dp,
+        header = { Text(note, style = Ag.Body.copy(color = Ag.Muted, fontSize = 22.sp), maxLines = 6) },
+    )
+}
+
 private fun countText(n: Int, none: String = "Any"): String = if (n == 0) none else "$n chosen"
 
-/** Settings > Look: Lite or Showcase, the TMDB key, the app that opens titles. [onEditKey] opens the key text box. */
+/** Settings > TV > Advanced > Tune picks: what artwork Home picks and which app opens a title. */
 @Composable
-fun LookPage(model: AppModel, onEditKey: () -> Unit, onPickApp: () -> Unit) {
+fun TunePicksPage(model: AppModel, onPickApp: () -> Unit) {
     val context = LocalContext.current
-    val allowed = model.showcaseAllowed
     val openers = remember(model.state.openWith) { ShowcaseLogic.openers(context) }
     val chosen = openers.firstOrNull { it.first == model.state.openWith }?.second
-    var confirmClear by remember { mutableStateOf(false) }
     // "" = the main page; "more", "less" or "lang" = a list of choices that switch on and off (Done goes back).
     var section by remember { mutableStateOf("") }
     val taste = model.showcase.taste
@@ -41,41 +69,20 @@ fun LookPage(model: AppModel, onEditKey: () -> Unit, onPickApp: () -> Unit) {
             }
         }
         val title = when (section) { "more" -> "More of"; "less" -> "Less of"; else -> "Languages" }
-        val empty = if (choices.isEmpty()) listOf(SettingsRow("Genres load after the first Showcase refresh", null) {}) else emptyList()
+        val empty = if (choices.isEmpty()) listOf(SettingsRow("Genres load after the first artwork refresh", null) {}) else emptyList()
         SettingsPage(title, listOf(SettingsRow("Done", null) { section = "" }) + choices + empty)
         return
     }
     val rows = listOf(
-        SettingsRow("Home style", if (model.showcaseOn) "Showcase" else "Lite") {
-            if (allowed) model.setShowcase(!model.state.showcase)
-        },
-        SettingsRow("TMDB key", ShowcaseLogic.maskKey(model.state.tmdbKey), onEditKey),
-        SettingsRow("Test key", model.showcase.testStatus.ifEmpty { null }) { model.showcase.testKey(model.state.tmdbKey) },
-        SettingsRow("Clear key", if (confirmClear) "Press again to remove the key" else null) {
-            if (model.state.tmdbKey.isNotEmpty()) {
-                if (confirmClear) { model.setTmdbKey(""); confirmClear = false } else confirmClear = true
-            }
-        },
-        SettingsRow("Open titles with", chosen ?: if (openers.isEmpty()) "No app" else "Not chosen") { if (openers.isNotEmpty()) onPickApp() },
         SettingsRow("More of", countText(taste.more.size)) { section = "more" },
         SettingsRow("Less of", countText(taste.less.size)) { section = "less" },
         SettingsRow("Languages", countText(taste.languages.size, "All")) { section = "lang" },
+        SettingsRow("Open titles with", chosen ?: if (openers.isEmpty()) "No app" else "Not chosen") { if (openers.isNotEmpty()) onPickApp() },
     )
-    val note = buildList {
-        add(
-            if (allowed) "Lite is the default. Showcase shows TMDB artwork picked from what is trending and what your streaming apps carry, and needs your own free TMDB key (themoviedb.org > Settings > API)."
-            else "Showcase needs a TV with 3 GB of RAM. This TV has less, so it keeps the Lite home.",
-        )
-        if (openers.isEmpty()) add("No app on this TV opens TMDB links.")
-        if (model.showcase.error.isNotEmpty()) add(model.showcase.error)
-    }.joinToString("\n")
-    SettingsPage(
-        "Look", rows, headerHeight = 210.dp,
-        header = { Text(note, style = Ag.Body.copy(color = Ag.Muted, fontSize = 22.sp), maxLines = 6) },
-    )
+    SettingsPage("Tune picks", rows)
 }
 
-/** Settings > Look > Open titles with: apps that resolve a TMDB link. */
+/** Tune picks > Open titles with: apps that resolve a TMDB link. */
 @Composable
 fun OpenWithPage(model: AppModel, onPicked: () -> Unit) {
     val context = LocalContext.current

@@ -107,20 +107,20 @@ Most people never open Settings. Order: 19 -> 20 -> 21 first (trust, complexity,
 19. **Status screen + no silent failures.** [BUILT (M16), awaiting TV test] Settings -> TV -> Status: one row per feature (Quick panel, Settings key in other apps, sleep timer, artwork/TMDB,
     updates, Home takeover) with a green/red dot, one plain sentence, and one Fix button when red (e.g. "USB debugging is off" -> opens Developer options).
     Any feature that fails says so on screen once (toast/banner), never only in CrashGuard. Small banner on Home when something important is off. Folds in task 15.
-20. **One Home, four Settings pages.** Drop the Lite/Showcase choice: artwork when a TMDB key is set, the warm gradient + greeting when not (`home-day/-night/-nokey`).
+20. **One Home, four Settings pages.** [BUILT (M17), awaiting TV test] Drop the Lite/Showcase choice: artwork when a TMDB key is set, the warm gradient + greeting when not (`home-day/-night/-nokey`).
     Settings left rail: **Home** (apps, order, hidden apps, artwork on/off + key), **Remote** (Quick panel, button actions), **Screensaver**, **TV** (Status,
     Tidy up, Updates, About, Advanced). Advanced holds: Home-key catcher, Restore Google TV, Learn a button, Tune picks, debug info. Migrate existing prefs silently.
 21. **Night across the whole app (21:00-05:00).** One night phase shared by Home, Quick panel and screensavers: near-black backgrounds, text ~60%, artwork dimmed
     ~40%, no bright whites. Includes task 18. This is Afterglow's signature: a TV home that knows it's night.
-22. **Hide the taste knobs.** More of/Less of, languages, genres, "Open titles with" move to Advanced -> Tune picks with good defaults (region from the TV locale).
-23. **Tidy up my TV, one button.** Speed up becomes "Tidy up my TV (recommended)" applying the verified-safe preset; "Customise" opens today's list. Restore stays.
+22. **Hide the taste knobs.** [BUILT (M17), awaiting TV test] More of/Less of, languages, genres, "Open titles with" move to Advanced -> Tune picks with good defaults (region from the TV locale).
+23. **Tidy up my TV, one button.** [BUILT (M17), awaiting TV test] Speed up becomes "Tidy up my TV (recommended)" applying the verified-safe preset; "Customise" opens today's list. Restore stays.
 24. **Remote keys just work.** [BUILT (M16), awaiting TV test] Ship known key codes for TCL and Google remotes (Netflix 4062, Prime 4099, Settings 83, YouTube when learned) so mapping needs no
     learning; Learn a button moves to Advanced.
 25. **Home details.** First favourite focused on open (one press to the top app); one row of favourites + "All apps"; a one-time "Hold OK for options" hint;
     sleep-timer chip near the clock while a timer runs; no boxed logos ever (task 16, else clean text title).
 26. **Quick panel as the star** (`panel.png`): Now playing on top, then big tiles: Sleep timer (countdown ring), Picture mode, Sound mode, Screensaver now,
     Turn off, All settings. Fewer, bigger tiles; soft open sound. Picture/Sound mode only if the TV exposes them (check TCL intents; else leave out).
-27. **First run in three screens** (`setup-1..3`): Your apps (most-used pre-ticked) -> Make Afterglow your Home (with the one-time "Your TV asks once. Tick
+27. **First run in three screens** [BUILT (M17), awaiting TV test] (`setup-1..3`): Your apps (most-used pre-ticked) -> Make Afterglow your Home (with the one-time "Your TV asks once. Tick
     Always allow." USB debugging explainer) -> All set. Every other permission is asked only when its feature is switched on.
 28. **One design sheet.** One font (Outfit 300/500), one glass style, one motion curve, fewer borders/labels, more empty space; check every screen against
     `docs/design/v3/`. Update the Design section below when v3 is approved.
