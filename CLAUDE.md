@@ -30,7 +30,7 @@ low-memory TVs. Read `docs/ROADMAP.md` first; build sessions implement exactly o
 - Text at least 20 sp; 96 dp / 54 dp safe margins.
 - Images: small memory cache (~10%), decode at the size shown, clear on `onTrimMemory`.
 - Crash safety: a launcher that crashes can strand the user. Catch uncaught errors, log them, restart Home once
-  (not in a loop), and show the last problem in Settings → About.
+  (not in a loop), and show the last problem in Settings → TV → Advanced → Debug info.
 
 ## Never
 - Never ads, analytics, trackers or network calls other than GitHub Releases (updates) and TMDB (only while Showcase mode is on).
