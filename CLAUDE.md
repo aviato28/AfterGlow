@@ -26,7 +26,7 @@ low-memory TVs. Read `docs/ROADMAP.md` first; build sessions implement exactly o
 - One focus system (`Modifier.tvFocus`): ring always drawn on the focused item, small lift, focus remembered when you
   come back, never "nothing selected" (use `focusSoon()` retry when a screen opens). Ring is never clipped: rows leave room.
 - Many TCL remotes never send Menu to apps: long-press OK opens options everywhere; Menu is a bonus.
-- Look: follow `docs/design/v2/` (Afterglow 2 mockups, PNG + HTML/CSS), `docs/design/logo.svg` and the Design section of the roadmap.
+- Look: follow `docs/design/v3/` (Afterglow 3 mockups, PNG + HTML/CSS), `docs/design/logo.svg` and the Design section of the roadmap.
 - Text at least 20 sp; 96 dp / 54 dp safe margins.
 - Images: small memory cache (~10%), decode at the size shown, clear on `onTrimMemory`.
 - Crash safety: a launcher that crashes can strand the user. Catch uncaught errors, log them, restart Home once
