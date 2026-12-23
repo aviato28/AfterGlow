@@ -1,6 +1,6 @@
 # Afterglow roadmap
 
-Status: **0.10.1 released (Afterglow 2: Lite v2 home, Showcase, quick panel v2). Next: task list item 1 (crash-loop auto-restore).**
+Status: **0.12.0 released and LIVE on afterglow.nbansal28.com (13 Nov): download button -> newest GitHub release APK, install steps, disclaimers.**
 
 ## What it is
 A clean, fast home screen for Google TV / Android TV that replaces the stock Google TV launcher. Free, public, open
@@ -58,18 +58,13 @@ Decided NOT to build: HDMI inputs row, weather, themes, settings backup for a se
    NOT added: AirPlay (`com.tcl.airplay2`, `com.mediatek.AirplayAPK`, `com.mediatek.airplaydaemon`) and `com.tcl.miracast` (owner uses them sometimes).
    Never listed: mediashell (Chromecast), katniss (voice), netflix.tokenmanager, ui_mediaCenter, gamebar, factory.view. All stay unticked by default.
 10. Release 1.0 after 1-3 and 9.
-11. **Phone companion** (owner loves it, 12 Nov). **BUILT (M11), awaiting test on the TV.** Afterglow shows a QR code; the phone opens a small page served by the TV on the home Wi-Fi (no internet,
-    no account, no app install). Opt-in once, then always on; a one-time PIN in the QR pairs a phone.
-    a. **Phone as a keyboard for ANY app** (e.g. typing in a movie app's search): text typed on the phone goes to whatever field is focused on the TV, via the
-       existing loopback adb (`input text`, sent in small throttled chunks because the TV keyboard drops fast input, special characters escaped) — no IME switch.
-       Also Enter, Backspace, D-pad, Back, Home, OK from the page.
-    b. Paste the TMDB key straight into Afterglow; reorder favourites; learn/assign remote buttons.
-    c. **Backup and restore** of all Afterglow settings (favourites, names, mappings, look, panel, screensaver; TMDB key only if the owner ticks it) to a file
-       on the phone, restore after a factory reset.
-    **Decision (12 Nov): web page only, no phone APK.** Make it an installable web app (manifest + icon, "Add to Home screen", remembers the TV with a paired
-    token so the QR is scanned once). Owner wants zero hassle: once switched on, the companion STAYS ON and paired phones stay paired (no auto-off); a new phone needs a fresh PIN shown on the TV; Settings has "Unpair all phones" and an off switch. An APK would only add a share-sheet
-    "Send to TV", volume-button control, notification remote, widgets: revisit only if wanted later.
-    **Rule change needed when built:** local network server allowed only while the companion is on (add to CLAUDE.md "Never" line).
+11. **Remove the phone companion** [BUILT (M15), awaiting TV test] (owner, 6 Dec: "doesn't work, useless, not needed"; replaces the M11 companion). Delete it completely, no setting left behind:
+    `companion/` package (Controller, Store, Server, Service, Logic, Api, Backup), `settings/CompanionPage.kt` and its Settings entry, the companion
+    foreground service + manifest entries (and INTERNET use only if TMDB/updates don't need it: they do, keep it), prefs keys (clear them once on upgrade),
+    the `qrcodegen` dependency, the `input keyevent` / `input text` whitelist patterns in `AdbShell` (only the companion used them), the M11 spec ->
+    mark "Removed", `docs/design/v2/companion-*`. Check nothing else (key watcher, Home button) imports from `companion/`.
+    Also: CLAUDE.md "Never" line drops the local-network-server sentence; website (`nbansal28-site/afterglow/index.html`) drops the "Phone companion"
+    feature card and the FAQ/privacy mention. Backup/restore goes with it (revisit later only if the owner asks).
 12. **Feel and polish pass** [BUILT (M12), awaiting owner test on the TV]**:** spring-physics focus movement, screens slide instead of cutting, shared-element transitions (tile/poster grows into its page),
     all under 200 ms; one accent everywhere (Lite time-of-day glow / Showcase artwork colour tints Settings and the panel too); a consistent icon set;
     v2 typography and glass on every Settings page (they still look v1). Mockups first.
@@ -85,8 +80,52 @@ Decided NOT to build: HDMI inputs row, weather, themes, settings backup for a se
     d. **Only what you can watch:** read the installed streaming apps (Netflix, Prime Video, Hotstar, SonyLIV, Zee5, ...) and use TMDB `discover` with
        `watch_region=IN&with_watch_providers=<ids>` for most of the pool; small "On Netflix" badge.
     e. **Your taste (optional):** genres more/less, languages (English, Hindi, Korean...) in Settings > Look; long-press OK on a title = "Not interested" (never shown again).
-Mockups 12 Nov (owner asked for basic ones): `docs/design/v2/companion-tv.png`, `companion-phone.png` (task 11), `settings-v2.png` (task 12: Settings with a left
+Mockups 12 Nov (owner asked for basic ones): `docs/design/v2/companion-tv.png`, `companion-phone.png` (task 11, now being removed), `settings-v2.png` (task 12: Settings with a left
 rail of icon sections and glass rows).
+15. **Explain USB debugging in the app** [BUILT (M16), awaiting TV test] (owner, 14 Nov): the owner switched USB debugging off because of repeated "Allow USB debugging?" prompts, which
+    silently broke the quick panel over other apps (key watcher reads the log over loopback adb) and also disables Restore, auto-restore, companion typing and Speed up.
+    Root cause of the prompts: Afterglow's own loopback connection (key watcher reconnects regularly) without "Always allow" ticked; the key is stable in filesDir.
+    a. Before the first adb use (and on the Quick panel / Home button pages): one-time explainer "The TV will ask 'Allow USB debugging?'. That's Afterglow on this TV:
+       tick Always allow." b. If debugging is off (`Settings.Global.ADB_ENABLED == 0`) while a feature needs it: a calm banner on Home and the Quick panel page naming
+       what stopped working and how to turn it back on. c. Key watcher: back off reconnects (5 s -> 60 s max) when the connection is refused, so it never spams prompts.
+16. **Boxed title logos in the Showcase carousel** [BUILT (M15), awaiting TV test] (owner, 3 Dec): some titles still show a box around the logo. Today's check (`ShowcaseLogic.logoIsBoxed`)
+    only catches a box that fills the image's outer 4% edge with alpha > 200, so it misses: a box inset from the edge (transparent margin, then the box),
+    rounded corners, semi-transparent boxes (alpha 100-200) and top/bottom bars only. Fix: trim the transparent margin first (bounding box of alpha > 24),
+    then test that box's edge band with a lower alpha bar (> 120) and a "mostly one colour" check, so real logos with a thick outline aren't rejected.
+    (It already tries up to 5 English/no-language logos, then the text title.) Unit tests with synthetic boxed/inset/rounded/clean logos.
+    Owner to send 1-2 photos and the titles, to confirm it's the logo image and not our own card border.
+17. **Sleep timer didn't turn the TV off** [BUILT (M15), awaiting TV test] (owner, 20 Dec: 45 min set, TV still on 5 h later). Suspects: (a) `input keyevent KEYCODE_SLEEP` over loopback adb is
+    ignored by the TCL or the adb call failed (error only goes to CrashGuard, silently); (b) the KeyWatchService was killed and restarted after the end time, and
+    `SleepTimer.plan` drops a passed timer. Owner checks: Quick panel "Turn off now", About -> last problem, a 15-min timer (does the 1-min warning show?).
+    Fix: exact `AlarmManager` alarm (setExactAndAllowWhileIdle) as the clock instead of a coroutine delay; on firing try KEYCODE_SLEEP, then KEYCODE_POWER if the
+    screen is still on after 5 s; if both fail show "Couldn't turn the TV off" on screen. A timer that passed less than 10 min ago while the TV stayed on still fires.
+18. **Sunset clock night version** [BUILT (M18), awaiting TV test] (owner, 10 Dec): 21-05 near-black background (LCD backlight), clock ~60% brightness, a dim crescent moon instead of the sun,
+    fine grain to hide banding; slow position drift every few minutes (OLED-safe for other TVs).
+
+**Afterglow 3: "one product" pass** (owner, 23 Dec: "all your suggestions"; mockups in `docs/design/v3/`). Promise: turn on the TV -> your apps instantly, beautiful.
+Most people never open Settings. Order: 19 -> 20 -> 21 first (trust, complexity, identity), then the rest.
+19. **Status screen + no silent failures.** [BUILT (M16), awaiting TV test] Settings -> TV -> Status: one row per feature (Quick panel, Settings key in other apps, sleep timer, artwork/TMDB,
+    updates, Home takeover) with a green/red dot, one plain sentence, and one Fix button when red (e.g. "USB debugging is off" -> opens Developer options).
+    Any feature that fails says so on screen once (toast/banner), never only in CrashGuard. Small banner on Home when something important is off. Folds in task 15.
+20. **One Home, four Settings pages.** [BUILT (M17), awaiting TV test] Drop the Lite/Showcase choice: artwork when a TMDB key is set, the warm gradient + greeting when not (`home-day/-night/-nokey`).
+    Settings left rail: **Home** (apps, order, hidden apps, artwork on/off + key), **Remote** (Quick panel, button actions), **Screensaver**, **TV** (Status,
+    Tidy up, Updates, About, Advanced). Advanced holds: Home-key catcher, Restore Google TV, Learn a button, Tune picks, debug info. Migrate existing prefs silently.
+21. **Night across the whole app (21:00-05:00).** [BUILT (M18), awaiting TV test] One night phase shared by Home, Quick panel and screensavers: near-black backgrounds, text ~60%, artwork dimmed
+    ~40%, no bright whites. Includes task 18. This is Afterglow's signature: a TV home that knows it's night.
+22. **Hide the taste knobs.** [BUILT (M17), awaiting TV test] More of/Less of, languages, genres, "Open titles with" move to Advanced -> Tune picks with good defaults (region from the TV locale).
+23. **Tidy up my TV, one button.** [BUILT (M17), awaiting TV test] Speed up becomes "Tidy up my TV (recommended)" applying the verified-safe preset; "Customise" opens today's list. Restore stays.
+24. **Remote keys just work.** [BUILT (M16), awaiting TV test] Ship known key codes for TCL and Google remotes (Netflix 4062, Prime 4099, Settings 83, YouTube when learned) so mapping needs no
+    learning; Learn a button moves to Advanced.
+25. **Home details.** [BUILT (M18), awaiting TV test] First favourite focused on open (one press to the top app); one row of favourites + "All apps"; a one-time "Hold OK for options" hint;
+    sleep-timer chip near the clock while a timer runs; no boxed logos ever (task 16, else clean text title).
+26. **Quick panel as the star** [BUILT (M18), awaiting TV test] (`panel.png`): Now playing on top, then big tiles: Sleep timer (countdown ring), Picture mode, Sound mode, Screensaver now,
+    Turn off, All settings. Fewer, bigger tiles; soft open sound. Picture/Sound mode only if the TV exposes them (check TCL intents; else leave out).
+27. **First run in three screens** [BUILT (M17), awaiting TV test] (`setup-1..3`): Your apps (most-used pre-ticked) -> Make Afterglow your Home (with the one-time "Your TV asks once. Tick
+    Always allow." USB debugging explainer) -> All set. Every other permission is asked only when its feature is switched on.
+28. **One design sheet.** [BUILT (M18), awaiting TV test] One font (Outfit 300/500), one glass style, one motion curve, fewer borders/labels, more empty space; check every screen against
+    `docs/design/v3/`. Update the Design section below when v3 is approved.
+29. **Ship 1.0 properly:** after 17-28 + the pending TV tests: README + website with real screenshots, a 20-s video, one line: "The calm, fast home for your
+    Google TV." Gates: cold start < 0.5 s, one press to the top app, no feature can fail silently.
 Decided NOT to add (owner, 12 Nov): universal search, "Jump back in"/where to watch/watchlist (the owner's movie app does that), kids/guest mode, bedtime,
 movie-night, inputs tile.
 
@@ -113,13 +152,12 @@ movie-night, inputs tile.
 Folders, remote-button remapping, Obtainium listing.
 
 ## Design
-- Mood: the sky just after sunset. Near-black base `#0B0908`; a soft glow rises from the bottom edge
-  (amber `#FFB070` → rose `#E8607A` → violet `#5B3F8C`). Text warm white `#F3E9DF`, secondary `#B8ADA3`.
-- Glow follows time of day, changed at most every 15 min (no animation loop): morning peach, day faint, evening full
-  sunset (as mockup), night dim ember.
-- Logo: half sun resting on a horizon line with fading reflections; wordmark "afterglow" in lowercase.
-- Home: logo top-left, clock top-right, big light-weight greeting ("Good morning/afternoon/evening/night") + date,
-  Favourites row of the apps' own 16:9 banners, bottom-right pills: All apps + Settings. No inputs row (the remote has an input key).
-- Focus: tile lifts ~6%, warm cream ring `#FFD9B0` + amber glow behind it. Unfocused tiles flat, no shadows.
-- Type: one font (Outfit, light 300 for clock/greeting, 400–600 elsewhere). Rounded 20–22 dp tiles, 36 dp pills.
-- Motion: only focus lift and short fades (<200 ms). Nothing moves on its own.
+Afterglow 3: the mockups in `docs/design/v3/` (`base.css` holds the tokens).
+- Mood: the sky just after sunset. Near-black base `#0B0908`; warm white text `#F3E9DF`, secondary `#B8ADA3`; amber `#FFB070`, rose `#E8607A`, violet `#5B3F8C`.
+- One font (Outfit, weights 300 and 500 only), one glass (faint gradient + hairline), one motion spring. Few borders and labels, lots of empty space.
+- Home: logo top-left, clock top-right (sleep chip beside it), artwork hero with one Open button, or a big greeting over the sunset without a key;
+  one row of favourites + "All apps". Settings is on the All apps screen and in the quick panel.
+- Focus: 6% lift, 3 dp cream ring `#FFD9B0` standing 4 dp off, amber glow. Tiles 22 dp, panel tiles 26 dp, sheet 36 dp, pills 32 dp.
+- Night (21:00-05:00) is one phase for Home, quick panel and screensavers: text `#988D83` / `#6F665E`, artwork about 40% darker, app tiles dimmed, no bright whites.
+  The night clock is near-black with fine grain, a crescent moon and a slow drift.
+- Glow strength follows the time of day. No animation loops on Home besides the artwork drift and short fades.

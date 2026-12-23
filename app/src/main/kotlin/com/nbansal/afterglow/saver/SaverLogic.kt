@@ -3,7 +3,7 @@ package com.nbansal.afterglow.saver
 import com.nbansal.afterglow.home.Greeting
 import com.nbansal.afterglow.takeover.Adb
 import com.nbansal.afterglow.takeover.AdbWhitelist
-import com.nbansal.afterglow.ui.GlowPhase
+import com.nbansal.afterglow.ui.NightPhase
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -18,7 +18,7 @@ object SaverStyle {
     const val Warm = 0xFFF3E9DF.toInt()
     const val Secondary = 0xFFB8ADA3.toInt()
     const val ClockSize = 330f
-    const val ClockWeight = 200
+    const val ClockWeight = 300
     const val ClockSpacing = -6f
     const val TextSize = 38f
     const val TextGap = 40f
@@ -31,13 +31,18 @@ object SaverStyle {
     const val FadeMs = 1500L
 }
 
-/** The night look (21:00 to 05:00). One place, so it can later become "black with a tiny clock". */
+/** The night clock (docs/design/v3/clock-night.html), layout px on the same canvas. */
 object NightStyle {
-    const val ClockScale = 0.6f
-    const val ClockAlpha = 0.55f
-    const val GlowScale = 0.5f
-    const val HorizonAlpha = 0.4f
-    const val ShowGreeting = false
+    const val ClockSize = 260f
+    const val ClockSpacing = 6f
+    const val ClockColor = 0xFF9A8E84.toInt()
+    const val DateColor = 0xFF6A625B.toInt()
+    const val DateSize = 36f
+    const val ClockTop = 300f
+    const val HorizonY = 760f
+    const val DriftMinutes = 3L
+    const val GrainSize = 256
+    const val GrainAlpha = 18
 }
 
 /** Pure rules of the clock screensaver (unit-tested). */
@@ -48,7 +53,32 @@ object Saver {
 
     private val DateFormat = DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.ENGLISH)
 
-    fun isNight(time: LocalTime) = GlowPhase.at(time) == GlowPhase.Night
+    fun isNight(time: LocalTime) = NightPhase.isNight(time)
+
+    /** Night clock position: a few px further every [NightStyle.DriftMinutes] minutes, back and forth around the centre. */
+    fun drift(epochMinute: Long): Pair<Float, Float> {
+        val step = epochMinute / NightStyle.DriftMinutes
+        return (triangle(step, 10) * 4).toFloat() to (triangle(step + 3, 6) * 3).toFloat()
+    }
+
+    /** 0, 1 .. amplitude .. -amplitude .. 0 */
+    private fun triangle(step: Long, amplitude: Int): Long {
+        val p = Math.floorMod(step + amplitude, 4L * amplitude)
+        return if (p <= 2L * amplitude) p - amplitude else 3L * amplitude - p
+    }
+
+    /** Starts the TV's screensaver now; false when neither way worked. */
+    suspend fun startNow(adb: Adb): Boolean = listOf(AdbWhitelist.StartDream, AdbWhitelist.StartDreamLauncher).any { command ->
+        val r = runCatching { adb.run(command) }.getOrNull()
+        r != null && r.exitCode == 0 && !r.output.contains("Error") && !r.output.contains("Unknown command")
+    }
+
+    /** The Screensaver tile's second line. */
+    fun shortName(value: String?): String = when (val d = describe(value)) {
+        "Afterglow clock" -> "Sunset clock"
+        "Afterglow artwork" -> "Artwork"
+        else -> d.replaceFirstChar { it.uppercase() }
+    }
 
     /** Always 24-hour. */
     fun clockText(time: LocalTime) = "%02d:%02d".format(time.hour, time.minute)
@@ -56,7 +86,7 @@ object Saver {
     fun dateText(date: LocalDate): String = DateFormat.format(date)
 
     /** The greeting in front of the date, or null (hidden at night). */
-    fun greeting(time: LocalTime): String? = if (isNight(time) && !NightStyle.ShowGreeting) null else Greeting.at(time).text
+    fun greeting(time: LocalTime): String? = if (isNight(time)) null else Greeting.at(time).text
 
     /** Random shift of the group so it never leaves the screen: [left, top, right, bottom] is the group's box before the shift. */
     fun shift(random: Random, left: Float, top: Float, right: Float, bottom: Float): Pair<Float, Float> {

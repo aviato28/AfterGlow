@@ -5,9 +5,12 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Bitmap
+import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
@@ -73,9 +76,15 @@ class ClockView(context: Context) : View(context) {
 
     private fun onMinute() {
         now = LocalDateTime.now()
+        // The night clock moves by itself, a few px every few minutes: no crossfade.
+        if (Saver.isNight(now.toLocalTime())) {
+            animator?.cancel()
+            fade = 1f
+            invalidate()
+            return
+        }
         fromX = toX; fromY = toY
-        val night = Saver.isNight(now.toLocalTime())
-        val box = groupBox(night)
+        val box = groupBox()
         val (dx, dy) = Saver.shift(Random.Default, box.left, box.top, box.right, box.bottom)
         toX = dx; toY = dy
         animator?.cancel()
@@ -86,37 +95,86 @@ class ClockView(context: Context) : View(context) {
         }
     }
 
-    private fun clockSize(night: Boolean) = SaverStyle.ClockSize * if (night) NightStyle.ClockScale else 1f
-
     /** Where the group sits (before any shift): centred, clock on top, text under it, horizon last. */
-    private fun groupBox(night: Boolean): RectF {
-        val h = clockSize(night) * 0.7f + SaverStyle.TextGap + SaverStyle.TextSize + SaverStyle.HorizonBelowText
+    private fun groupBox(): RectF {
+        val h = SaverStyle.ClockSize * 0.7f + SaverStyle.TextGap + SaverStyle.TextSize + SaverStyle.HorizonBelowText
         val top = (SaverStyle.Height - h) / 2f
-        return RectF((SaverStyle.Width - clockWidth(night)) / 2f, top, (SaverStyle.Width + clockWidth(night)) / 2f, top + h)
+        return RectF((SaverStyle.Width - clockWidth()) / 2f, top, (SaverStyle.Width + clockWidth()) / 2f, top + h)
     }
 
-    private fun clockWidth(night: Boolean): Float {
-        applyClockPaint(night)
+    private fun clockWidth(): Float {
+        applyClockPaint()
         return maxOf(clockPaint.measureText(Saver.clockText(now.toLocalTime())), SaverStyle.HorizonWidth)
     }
 
-    private fun applyClockPaint(night: Boolean) {
-        clockPaint.textSize = clockSize(night)
-        clockPaint.letterSpacing = SaverStyle.ClockSpacing / clockPaint.textSize
+    private fun applyClockPaint(size: Float = SaverStyle.ClockSize, spacing: Float = SaverStyle.ClockSpacing) {
+        clockPaint.textSize = size
+        clockPaint.letterSpacing = spacing / size
     }
 
     override fun onDraw(canvas: Canvas) {
         val scale = width / SaverStyle.Width
+        val time = now.toLocalTime()
+        val night = Saver.isNight(time)
+        canvas.drawColor(if (night) NightBase else SaverStyle.Background)
         canvas.save()
         canvas.scale(scale, scale)
         canvas.translate(0f, (height / scale - SaverStyle.Height) / 2f)
-        val time = now.toLocalTime()
-        val night = Saver.isNight(time)
-        canvas.drawColor(SaverStyle.Background)
-        drawGlow(canvas, GlowPhase.at(time), if (night) NightStyle.GlowScale else 1f)
-        if (fade < 1f) drawGroup(canvas, night, fromX, fromY, 1f - fade)
-        drawGroup(canvas, night, toX, toY, fade)
+        if (night) {
+            drawNight(canvas)
+        } else {
+            drawGlow(canvas, GlowPhase.at(time), 1f)
+            if (fade < 1f) drawGroup(canvas, fromX, fromY, 1f - fade)
+            drawGroup(canvas, toX, toY, fade)
+        }
         canvas.restore()
+        // Grain in screen pixels, over everything: hides banding in the near-black gradient.
+        if (night) canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), grain)
+    }
+
+    private fun drawNight(canvas: Canvas) {
+        fill.shader = RadialGradient(0f, 0f, 1f, intArrayOf(Ember, Ember and 0x00FFFFFF), floatArrayOf(0f, 0.7f), Shader.TileMode.CLAMP)
+        canvas.save()
+        canvas.translate(SaverStyle.Width / 2f, SaverStyle.Height * 0.74f)
+        canvas.scale(1400f, 420f)
+        canvas.drawRect(-1f, -1f, 1f, 1f, fill)
+        canvas.restore()
+        fill.shader = null
+
+        val (dx, dy) = Saver.drift(System.currentTimeMillis() / 60_000L)
+        val cx = SaverStyle.Width / 2f + dx
+        val text = Saver.clockText(now.toLocalTime())
+        applyClockPaint(NightStyle.ClockSize, NightStyle.ClockSpacing)
+        clockPaint.color = NightStyle.ClockColor
+        val clockBase = NightStyle.ClockTop + dy + NightStyle.ClockSize * 0.86f
+        canvas.drawText(text, cx - clockPaint.measureText(text) / 2f, clockBase, clockPaint)
+
+        val date = Saver.dateText(now.toLocalDate())
+        textPaint.textSize = NightStyle.DateSize
+        textPaint.color = NightStyle.DateColor
+        canvas.drawText(date, cx - textPaint.measureText(date) / 2f, clockBase + 84f, textPaint)
+        textPaint.textSize = SaverStyle.TextSize
+
+        val horizon = NightStyle.HorizonY + dy
+        fill.shader = LinearGradient(0f, 0f, SaverStyle.Width, 0f, intArrayOf(0, HorizonLine, 0), null, Shader.TileMode.CLAMP)
+        canvas.drawRect(0f, horizon, SaverStyle.Width, horizon + 2f, fill)
+        fill.shader = null
+
+        // A dim crescent moon where the day's sun sits.
+        val moon = Path().apply { addCircle(cx, horizon - 34f, 26f, Path.Direction.CW) }
+        moon.op(Path().apply { addCircle(cx + 14f, horizon - 43f, 23f, Path.Direction.CW) }, Path.Op.DIFFERENCE)
+        fill.color = Moon
+        canvas.drawPath(moon, fill)
+        fill.color = -0x1000000
+    }
+
+    /** A small noise tile, made once. */
+    private val grain by lazy {
+        val size = NightStyle.GrainSize
+        val random = Random(7)
+        val pixels = IntArray(size * size) { (random.nextInt(NightStyle.GrainAlpha) shl 24) or 0x00FFFFFF }
+        val bitmap = Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888)
+        Paint().apply { shader = BitmapShader(bitmap, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT) }
     }
 
     private fun drawGlow(canvas: Canvas, phase: GlowPhase, scale: Float) {
@@ -133,18 +191,17 @@ class ClockView(context: Context) : View(context) {
         fill.shader = null
     }
 
-    private fun drawGroup(canvas: Canvas, night: Boolean, dx: Float, dy: Float, alpha: Float) {
+    private fun drawGroup(canvas: Canvas, dx: Float, dy: Float, alpha: Float) {
         if (alpha <= 0f) return
         val time = now.toLocalTime()
-        val box = groupBox(night)
+        val box = groupBox()
         val cx = SaverStyle.Width / 2f + dx
-        applyClockPaint(night)
+        applyClockPaint()
 
         val text = Saver.clockText(time)
-        val clockAlpha = alpha * if (night) NightStyle.ClockAlpha else 1f
         clockPaint.color = SaverStyle.Warm
-        clockPaint.alpha = (clockAlpha * 255).toInt()
-        val clockBase = box.top + dy + clockSize(night) * 0.7f
+        clockPaint.alpha = (alpha * 255).toInt()
+        val clockBase = box.top + dy + SaverStyle.ClockSize * 0.7f
         canvas.drawText(text, cx - clockPaint.measureText(text) / 2f, clockBase, clockPaint)
 
         val greeting = Saver.greeting(time)?.let { "$it  ·  " }.orEmpty()
@@ -159,7 +216,7 @@ class ClockView(context: Context) : View(context) {
         canvas.drawText(date, x, textBase, textPaint)
 
         val horizon = textBase + SaverStyle.HorizonBelowText
-        val partial = alpha * if (night) NightStyle.HorizonAlpha else 1f
+        val partial = alpha
         val half = SaverStyle.HorizonWidth / 2f
         val line = (SaverStyle.Warm and 0x00FFFFFF) or ((partial * 0.35f * 255).toInt() shl 24)
         fill.shader = LinearGradient(cx - half, 0f, cx + half, 0f, intArrayOf(0, line, line, 0), floatArrayOf(0f, 0.25f, 0.75f, 1f), Shader.TileMode.CLAMP)
@@ -171,5 +228,12 @@ class ClockView(context: Context) : View(context) {
         canvas.drawArc(sunBox, 180f, 180f, true, fill)
         fill.shader = null
         fill.alpha = 255
+    }
+
+    private companion object {
+        const val NightBase = 0xFF080606.toInt()
+        const val Ember = 0x38783C32
+        const val HorizonLine = 0x59BE8264
+        const val Moon = 0x80A98D78.toInt()
     }
 }

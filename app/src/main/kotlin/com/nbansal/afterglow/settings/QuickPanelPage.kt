@@ -10,7 +10,9 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
+import androidx.compose.ui.platform.LocalContext
 import com.nbansal.afterglow.core.AppModel
+import com.nbansal.afterglow.core.StatusReader
 import com.nbansal.afterglow.keys.KeyWatch
 import com.nbansal.afterglow.takeover.AdbShell
 import com.nbansal.afterglow.ui.Ag
@@ -27,6 +29,7 @@ private val TimeFormat = DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId
 @Composable
 fun QuickPanelPage(model: AppModel) {
     val c = model.quickPanel
+    val context = LocalContext.current
     val on = model.state.quickPanel
     val keys = KeyWatch.recent.joinToString("   ") { "${buttonName(it.code)} ${TimeFormat.format(Instant.ofEpochMilli(it.atMs))}" }
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -40,6 +43,7 @@ fun QuickPanelPage(model: AppModel) {
     val beat = KeyWatch.lastHeartbeatMs.takeIf { it > 0 }?.let { "${(nowMs - it) / 1000} s ago" } ?: "none yet"
     val text = buildString {
         append(c.message.ifEmpty { Intro })
+        if (on && !StatusReader.adbOn(context)) append("\n\nUSB debugging is switched off: the Settings key and buttons don't work in other apps. Turn it on in Developer options.")
         append("\n\nSource: ${KeyWatch.source}   Service: ${if (KeyWatch.running) "running" else "stopped"}   Reader up since: $since")
         append("\nLast heartbeat: $beat   Log lines seen: ${KeyWatch.linesSeen}")
         append("\nSettings presses seen: ${KeyWatch.settingsPresses}   Panels shown: ${KeyWatch.panelsShown}")

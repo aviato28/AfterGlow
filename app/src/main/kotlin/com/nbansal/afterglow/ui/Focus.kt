@@ -1,7 +1,6 @@
 package com.nbansal.afterglow.ui
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.focusable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
@@ -70,8 +69,9 @@ fun Modifier.tvFocus(
     var downSeen by remember { mutableStateOf(false) }
     val accent = LocalAccent.current
     val glowColor = accent ?: Ag.Amber
-    val ringColor = accent?.let { accentRing(it) } ?: Ag.Ring
-    val scale by animateFloatAsState(if (focused) lift else 1f, spring(dampingRatio = 0.8f, stiffness = 400f), label = "tvFocusScale")
+    val night = Ag.night
+    val ringColor = accent?.let { if (night) lerp(accentRing(it), Color.Black, 0.2f) else accentRing(it) } ?: Ag.Ring
+    val scale by animateFloatAsState(if (focused) lift else 1f, Ag.Motion, label = "tvFocusScale")
 
     this
         .graphicsLayer {
@@ -85,7 +85,7 @@ fun Modifier.tvFocus(
                 for (i in GLOW_LAYERS downTo 1) {
                     val grow = i * 5.dp.toPx()
                     drawRoundRect(
-                        color = glowColor.copy(alpha = 0.05f),
+                        color = glowColor.copy(alpha = if (night) 0.028f else 0.05f),
                         topLeft = Offset(-grow, -grow),
                         size = Size(size.width + 2 * grow, size.height + 2 * grow),
                         cornerRadius = CornerRadius(corner + grow),
@@ -96,15 +96,18 @@ fun Modifier.tvFocus(
         .drawWithContent {
             drawContent()
             if (focused) {
-                val width = 4.dp.toPx()
+                // A 3 dp ring that stands 4 dp off the item (CSS outline-offset).
+                val width = 3.dp.toPx()
+                val out = 4.dp.toPx() + width / 2f
                 when (val outline = shape.createOutline(size, layoutDirection, this)) {
-                    is Outline.Rounded -> drawRoundRect(
+                    is Outline.Generic -> drawPath(outline.path, ringColor, style = Stroke(width))
+                    else -> drawRoundRect(
                         color = ringColor,
-                        cornerRadius = outline.roundRect.topLeftCornerRadius,
+                        topLeft = Offset(-out, -out),
+                        size = Size(size.width + 2 * out, size.height + 2 * out),
+                        cornerRadius = CornerRadius(outline.cornerRadiusX() + out),
                         style = Stroke(width),
                     )
-                    is Outline.Rectangle -> drawRect(ringColor, style = Stroke(width))
-                    is Outline.Generic -> drawPath(outline.path, ringColor, style = Stroke(width))
                 }
             }
         }

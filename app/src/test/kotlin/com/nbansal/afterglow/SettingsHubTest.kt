@@ -26,7 +26,7 @@ class SettingsHubTest {
     @Config(qualifiers = "w1920dp-h1080dp-xhdpi")
     fun opensWithTheRailFocusedOnTheFirstSection() {
         val sections = listOf(
-            SettingsSection("Home & look", "Name and theme", IconHome, listOf(SettingsRow("Your name", "Not set") {})),
+            SettingsSection("Home", "Your apps", IconHome, listOf(SettingsRow("Your name", "Not set") {})),
             SettingsSection("About", "Version", IconInfo, listOf(SettingsRow("About") {})),
         )
         rule.setContent { TvCanvas { SettingsHub(sections, SettingsHubState()) } }

@@ -1,185 +1,173 @@
 package com.nbansal.afterglow.onboarding
 
-import android.content.Intent
-import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.type
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.nbansal.afterglow.apps.AppEntry
 import com.nbansal.afterglow.core.AppModel
 import com.nbansal.afterglow.settings.HomeButtonPage
-import com.nbansal.afterglow.settings.SettingsRow
-import com.nbansal.afterglow.settings.SpeedUpPage
+import com.nbansal.afterglow.takeover.Takeover
+import com.nbansal.afterglow.takeover.TakeoverStep
 import com.nbansal.afterglow.ui.Ag
-import com.nbansal.afterglow.ui.AppTile
-import com.nbansal.afterglow.home.NAME_MAX
-import com.nbansal.afterglow.ui.ListRow
-import com.nbansal.afterglow.ui.RenameDialog
+import com.nbansal.afterglow.ui.AppPickGrid
 import com.nbansal.afterglow.ui.focusSoon
+import com.nbansal.afterglow.ui.tvFocus
 
-/** First-run walk-through. Every step has Back and Skip; the Home and Speed-up steps reuse the settings pages. */
+const val TAG_CONTINUE = "setup-continue"
+
+private val Pill = RoundedCornerShape(36.dp)
+
+/** First run in three screens (docs/design/v3/setup-1..3): Your apps, Make Afterglow your Home, All set. */
 @Composable
 fun OnboardingScreen(model: AppModel, onFinish: () -> Unit) {
     val o = model.onboarding
-    val context = LocalContext.current
     LaunchedEffect(model.state.favourites) {
-        if (o.step == OnboardingStep.Welcome && o.ticked.isEmpty()) o.restart(model.state.favourites.orEmpty())
+        if (o.step == OnboardingStep.Apps && o.ticked.isEmpty()) o.restart(model.initialPicks())
     }
-    var nameDialog by remember { mutableStateOf(false) }
-    val skipRow = SettingsRow("Skip") { o.skip() }
-    val nextRow = SettingsRow("Next") { o.next() }
-    val backRow = SettingsRow("Back") { o.back() }
-
     when (o.step) {
-        OnboardingStep.Home -> HomeButtonPage(model, extraRows = listOf(nextRow, backRow))
-        OnboardingStep.SpeedUp -> SpeedUpPage(model, extraRows = listOf(SettingsRow("Next") { o.next() }, backRow))
-        OnboardingStep.Screensaver -> com.nbansal.afterglow.settings.ScreensaverPage(model, extraRows = listOf(nextRow, backRow))
-        OnboardingStep.Apps -> AppsStep(model.visibleApps, o.ticked, { o.toggle(it) }, onNext = { o.next() }, onSkip = { o.skip() }, onBack = { o.back() })
-        OnboardingStep.Order -> OrderStep(model.visibleApps, o.ticked, { p, d -> o.move(p, d) }, onNext = { o.next() }, onBack = { o.back() })
-        OnboardingStep.Welcome -> TextStep(
-            "Welcome to Afterglow",
-            "A free, fast, ad-free home screen for your TV.\nNothing is sent anywhere, and nothing changes without your OK.",
-            listOf(
-                SettingsRow("Get started") { o.next() },
-                SettingsRow("Your name (optional)", model.state.userName.ifEmpty { "Not set" }) { nameDialog = true },
-                SettingsRow("Skip set-up") { onFinish() },
-            ),
+        OnboardingStep.Apps -> AppsStep(model, o)
+        OnboardingStep.Home -> HomeStep(model, o)
+        OnboardingStep.Done -> DoneStep(model, onFinish)
+    }
+}
+
+@Composable
+private fun AppsStep(model: AppModel, o: OnboardingState) {
+    val apps = model.visibleApps
+    val first = remember { FocusRequester() }
+    val next = remember { FocusRequester() }
+    LaunchedEffect(apps.isNotEmpty()) { (if (apps.isNotEmpty()) first else next).focusSoon() }
+    val usedMost = !model.state.onboarded && model.recentApps.isNotEmpty()
+    Step(1) {
+        Text("Your apps", style = Ag.Greeting.copy(fontSize = 72.sp), modifier = Modifier.padding(start = Ag.MarginX, top = 120.dp))
+        Text(
+            (if (usedMost) "We ticked the ones you use most." else "We ticked the usual ones.") + " Change anything you like.",
+            style = Ag.Body.copy(color = Ag.Muted, fontSize = 28.sp),
+            modifier = Modifier.padding(start = Ag.MarginX, top = 230.dp),
         )
-        OnboardingStep.Updates -> TextStep(
-            "Keep apps updating",
-            "Afterglow never installs or updates other apps. Netflix, YouTube and the rest update through the Play Store, " +
-                "which keeps HDR, Dolby Vision and 4K working.\nTurn on auto-update in Play Store settings.",
-            listOf(
-                SettingsRow("Open Play Store") {
-                    runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.android.vending")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                    }
+        AppPickGrid(apps, o.ticked, { o.toggle(it) }, first, Modifier.padding(top = 300.dp, bottom = 150.dp))
+        Buttons { PillButton("Continue", true, Modifier.focusRequester(next).testTag(TAG_CONTINUE)) { o.next() } }
+    }
+}
+
+@Composable
+private fun HomeStep(model: AppModel, o: OnboardingState) {
+    val context = LocalContext.current
+    val t = model.takeover
+    LaunchedEffect(Unit) { t.cancel() }
+    fun isHome() = Takeover.resolvedHome(context.packageManager) == context.packageName
+    // The takeover itself keeps every confirmation and check it has in Settings.
+    if (t.step != TakeoverStep.Idle) {
+        HomeButtonPage(model, onResultOk = { if (isHome()) o.next() })
+        return
+    }
+    val next = remember { FocusRequester() }
+    LaunchedEffect(Unit) { next.focusSoon() }
+    Step(2) {
+        Column(Modifier.align(Alignment.CenterStart).padding(start = Ag.MarginX).width(800.dp)) {
+            Text("Make Afterglow your Home", style = Ag.Greeting.copy(fontSize = 72.sp, lineHeight = 92.sp))
+            Text(
+                "One tap and your Home button opens Afterglow.",
+                style = Ag.Body.copy(color = Ag.Muted, fontSize = 28.sp), modifier = Modifier.padding(top = 24.dp),
+            )
+        }
+        Column(Modifier.align(Alignment.CenterEnd).padding(end = Ag.MarginX).width(660.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            // A picture of the TV's own question, so it is recognised when it appears.
+            Column(Modifier.width(660.dp).background(Color(0xFF2B2A31), RoundedCornerShape(28.dp)).padding(44.dp)) {
+                Text("Allow USB debugging?", style = Ag.Body.copy(fontSize = 34.sp, fontWeight = FontWeight.Medium))
+                Text("\u2611  Always allow from this device", style = Ag.Body, modifier = Modifier.padding(top = 36.dp))
+                Text(
+                    "Cancel     Allow", style = Ag.Body.copy(color = Color(0xFF8AB4F8)),
+                    textAlign = TextAlign.End, modifier = Modifier.align(Alignment.End).padding(top = 28.dp),
+                )
+            }
+            Text(
+                buildAnnotatedString {
+                    append("Your TV asks once. Tick ")
+                    withStyle(SpanStyle(color = Ag.Ink, fontWeight = FontWeight.Medium)) { append("Always allow") }
+                    append(".")
                 },
-                nextRow, skipRow, backRow,
-            ),
-        )
-        OnboardingStep.Done -> TextStep(
-            "All set",
-            "Your favourites are on Home. Press and hold OK on any app for more options.\nYou can run this set-up again from Afterglow settings.",
-            listOf(SettingsRow("Go to Home") { onFinish() }, backRow),
-        )
-    }
-    if (nameDialog) {
-        RenameDialog(
-            model.state.userName, { model.setUserName(it) }, { nameDialog = false },
-            title = "Your name for the greeting (optional, 20 letters at most)", maxLength = NAME_MAX,
-        )
-    }
-}
-
-@Composable
-private fun TextStep(title: String, text: String, rows: List<SettingsRow>) {
-    val first = remember { FocusRequester() }
-    LaunchedEffect(Unit) { first.focusSoon() }
-    Box(Modifier.fillMaxSize()) {
-        Text(title.uppercase(), style = Ag.SectionCaps, modifier = Modifier.padding(start = 100.dp, top = Ag.MarginY + 20.dp))
-        Text(text, style = Ag.Body.copy(color = Ag.Muted, fontSize = 26.sp), modifier = Modifier.padding(start = 100.dp, top = 140.dp, end = 300.dp))
-        Column(Modifier.padding(start = Ag.MarginX + 4.dp, top = 440.dp).width(800.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            rows.forEachIndexed { i, r -> ListRow(r.label, if (i == 0) Modifier.focusRequester(first) else Modifier, r.value, onClick = r.onClick) }
+                style = Ag.Body.copy(color = Ag.Muted, fontSize = 28.sp), modifier = Modifier.padding(top = 36.dp),
+            )
         }
-    }
-}
-
-@Composable
-private fun AppsStep(apps: List<AppEntry>, ticked: List<String>, onToggle: (String) -> Unit, onNext: () -> Unit, onSkip: () -> Unit, onBack: () -> Unit) {
-    val first = remember { FocusRequester() }
-    LaunchedEffect(apps.isNotEmpty()) { if (apps.isNotEmpty()) first.focusSoon() }
-    Box(Modifier.fillMaxSize()) {
-        Text("YOUR APPS", style = Ag.SectionCaps, modifier = Modifier.padding(start = 100.dp, top = Ag.MarginY + 20.dp))
-        Text("Press OK on the apps you want on Home. A tick means it is chosen.", style = Ag.Body.copy(color = Ag.Muted, fontSize = 22.sp), modifier = Modifier.padding(start = 100.dp, top = 100.dp))
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(5),
-            modifier = Modifier.padding(top = 150.dp, bottom = 130.dp),
-            contentPadding = PaddingValues(start = Ag.MarginX, end = Ag.MarginX, top = 24.dp, bottom = 40.dp),
-            horizontalArrangement = Arrangement.spacedBy(40.dp),
-            verticalArrangement = Arrangement.spacedBy(30.dp),
-        ) {
-            items(apps, key = { it.pkg }) { app ->
-                val on = app.pkg in ticked
-                AppTile(
-                    if (on) app.copy(label = "✓ ${app.label}") else app,
-                    if (app == apps.first()) Modifier.focusRequester(first) else Modifier,
-                    labelAlways = true,
-                    onClick = { onToggle(app.pkg) },
-                    onLongClick = { onToggle(app.pkg) },
-                )
+        Buttons {
+            PillButton("Not now", false) { o.next() }
+            PillButton("Back", false) { o.back() }
+            PillButton("Continue", true, Modifier.focusRequester(next).testTag(TAG_CONTINUE)) {
+                if (isHome()) o.next() else t.begin()
             }
         }
-        NavBar(Modifier.padding(start = Ag.MarginX + 4.dp, top = 960.dp), listOf(SettingsRow("Next") { onNext() }, SettingsRow("Skip") { onSkip() }, SettingsRow("Back") { onBack() }))
     }
 }
 
 @Composable
-private fun OrderStep(apps: List<AppEntry>, ticked: List<String>, onMove: (String, Int) -> Unit, onNext: () -> Unit, onBack: () -> Unit) {
-    val byPkg = apps.associateBy { it.pkg }
-    val first = remember { FocusRequester() }
-    LaunchedEffect(Unit) { first.focusSoon() }
-    Box(Modifier.fillMaxSize()) {
-        Text("ORDER THEM", style = Ag.SectionCaps, modifier = Modifier.padding(start = 100.dp, top = Ag.MarginY + 20.dp))
-        Text("Press left or right on an app to move it earlier or later.", style = Ag.Body.copy(color = Ag.Muted, fontSize = 22.sp), modifier = Modifier.padding(start = 100.dp, top = 100.dp))
-        LazyColumn(
-            Modifier.padding(top = 150.dp, bottom = 130.dp).width(1100.dp),
-            contentPadding = PaddingValues(start = Ag.MarginX, end = 24.dp, top = 20.dp, bottom = 40.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            items(ticked, key = { it }) { pkg ->
-                val label = byPkg[pkg]?.label ?: pkg
-                ListRow(
-                    label,
-                    Modifier.then(if (pkg == ticked.first()) Modifier.focusRequester(first) else Modifier).onPreviewKeyEvent {
-                        if (it.type != KeyEventType.KeyDown) false
-                        else when (it.key) {
-                            Key.DirectionLeft -> { onMove(pkg, -1); true }
-                            Key.DirectionRight -> { onMove(pkg, +1); true }
-                            else -> false
-                        }
-                    },
-                    "◀ ▶ ${ticked.indexOf(pkg) + 1}",
-                    onClick = {},
-                )
-            }
+private fun DoneStep(model: AppModel, onFinish: () -> Unit) {
+    val next = remember { FocusRequester() }
+    LaunchedEffect(Unit) { next.focusSoon() }
+    Step(3) {
+        Column(Modifier.align(Alignment.CenterStart).padding(start = Ag.MarginX).width(800.dp)) {
+            Text("All set", style = Ag.Greeting.copy(fontSize = 72.sp))
+            Text(
+                "Press Home any time to come back here. Hold OK on anything for options.",
+                style = Ag.Body.copy(color = Ag.Muted, fontSize = 28.sp, lineHeight = 44.sp), modifier = Modifier.padding(top = 24.dp),
+            )
         }
-        NavBar(Modifier.padding(start = Ag.MarginX + 4.dp, top = 960.dp), listOf(SettingsRow("Next") { onNext() }, SettingsRow("Back") { onBack() }))
+        Buttons { PillButton("Go to Home", true, Modifier.focusRequester(next).testTag(TAG_CONTINUE), onFinish) }
+    }
+}
+
+/** The progress dashes at the top left. */
+@Composable
+private fun Step(number: Int, content: @Composable BoxScope.() -> Unit) {
+    Box(Modifier.fillMaxSize()) {
+        Row(Modifier.padding(start = Ag.MarginX, top = Ag.MarginY), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            for (i in 1..3) Box(Modifier.size(44.dp, 6.dp).background(if (i <= number) Ag.Amber else Ag.PillLine, RoundedCornerShape(3.dp)))
+        }
+        content()
     }
 }
 
 @Composable
-private fun NavBar(modifier: Modifier, rows: List<SettingsRow>) {
-    Row(modifier.fillMaxWidth(0.8f), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-        rows.forEach { ListRow(it.label, Modifier.width(280.dp), onClick = it.onClick) }
-    }
+private fun BoxScope.Buttons(content: @Composable () -> Unit) {
+    Row(
+        Modifier.align(Alignment.BottomEnd).padding(end = Ag.MarginX, bottom = Ag.MarginY),
+        horizontalArrangement = Arrangement.spacedBy(24.dp),
+    ) { content() }
+}
+
+@Composable
+private fun PillButton(label: String, primary: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(
+        modifier.height(72.dp).tvFocus(Pill, onClick)
+            .background(if (primary) Ag.Ink else Ag.PillFill, Pill)
+            .padding(horizontal = 44.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(label, style = Ag.Label.copy(fontWeight = FontWeight.Medium, color = if (primary) Ag.Base else Ag.Ink), maxLines = 1) }
 }

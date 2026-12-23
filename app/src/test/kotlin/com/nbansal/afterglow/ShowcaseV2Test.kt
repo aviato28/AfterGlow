@@ -73,6 +73,12 @@ class ShowcaseV2Test {
     }
 
     @Test
+    fun regionComesFromTheTvLocale() {
+        assertEquals("GB", com.nbansal.afterglow.showcase.ShowcaseLogic.region(java.util.Locale.UK))
+        assertEquals("IN", com.nbansal.afterglow.showcase.ShowcaseLogic.region(java.util.Locale("en")))
+    }
+
+    @Test
     fun certificationFallsBackToUs() {
         val noIndia = JSONObject("""{"release_dates":{"results":[{"iso_3166_1":"US","release_dates":[{"certification":"PG-13"}]}]}}""")
         assertEquals("PG-13", Tmdb.pickCert(noIndia, "movie"))

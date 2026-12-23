@@ -55,14 +55,19 @@ class KeyReaderTest {
     }
 
     @Test
-    fun errorsRetryAtMostEveryFiveSeconds() {
+    fun aRefusedConnectionBacksOff() {
         val adb = Fake("Adb", emptyList(), error = "Connection refused")
         runUntilStop(reader(adb, rounds = 3))
         assertEquals(listOf("Adb", "Adb", "Adb"), started)
         assertEquals(3, adb.runs)
-        assertEquals(listOf(5_000L, 5_000L, 5_000L), sleeps)
+        assertEquals(listOf(5_000L, 10_000L, 20_000L), sleeps)
         assertEquals("Adb: Connection refused", KeyWatch.lastError)
         assertEquals("none", KeyWatch.source)
+    }
+
+    @Test
+    fun theBackOffStopsAtSixtySeconds() {
+        assertEquals(listOf(5_000L, 5_000L, 10_000L, 20_000L, 40_000L, 60_000L, 60_000L), (0..6).map { KeyReader.retryDelay(it) })
     }
 
     @Test

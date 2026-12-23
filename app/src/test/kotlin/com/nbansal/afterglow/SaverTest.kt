@@ -47,8 +47,8 @@ class SaverTest {
 
     @Test
     fun nightStyleIsDimmer() {
-        assertTrue(NightStyle.ClockScale == 0.6f && NightStyle.ClockAlpha == 0.55f && NightStyle.HorizonAlpha == 0.4f)
-        assertFalse(NightStyle.ShowGreeting)
+        assertTrue(NightStyle.ClockSize < SaverStyle.ClockSize)
+        assertEquals(null, Saver.greeting(t(23, 0)))
     }
 
     @Test

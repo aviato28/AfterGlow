@@ -6,7 +6,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.nbansal.afterglow.apps.AppEntry
 import com.nbansal.afterglow.apps.AppRepository
-import com.nbansal.afterglow.companion.CompanionController
 import com.nbansal.afterglow.data.ButtonMap
 import com.nbansal.afterglow.data.Favourites
 import com.nbansal.afterglow.data.PrefState
@@ -42,7 +41,6 @@ class AppModel(val app: Application) {
     val speedUp = SpeedUpController(app, prefs)
     val saver = SaverController(app, prefs)
     val quickPanel = QuickPanelController(app, prefs)
-    val companion = CompanionController(app, prefs) { apps }
 
     val showcase = ShowcaseController(app)
     /** Showcase needs 2.8 GB of RAM or more; below that the setting is ignored. */
@@ -74,17 +72,24 @@ class AppModel(val app: Application) {
         get() = apps.filter { it.pkg in state.hidden }.map { Favourites.named(it, state.names) }
 
     val showcaseOn: Boolean
-        get() = state.showcase && showcaseAllowed
+        get() = state.artwork && state.tmdbKey.isNotBlank() && showcaseAllowed
 
-    fun setShowcase(on: Boolean) = scope.launch { prefs.setShowcase(on) }
+    fun setArtwork(on: Boolean) = scope.launch { prefs.setArtwork(on) }
     fun setTmdbKey(key: String) = scope.launch { prefs.setTmdbKey(key.trim()) }
     fun setOpenWith(pkg: String) = scope.launch { prefs.setOpenWith(pkg) }
 
     /** Opens the walk-through at the start, with today's favourites already ticked. */
     fun restartOnboarding() = onboarding.restart(state.favourites.orEmpty())
 
+    /** First-run ticks: what was opened from Afterglow if anything, else today's favourites (the defaults on a new install). */
+    fun initialPicks(): List<String> =
+        (if (state.onboarded) emptyList() else recentApps.map { it.pkg }).ifEmpty { state.favourites.orEmpty() }
+
     /** Greeting name from onboarding or Afterglow settings: trimmed, 20 characters at most, empty clears it. */
     fun setUserName(name: String) = scope.launch { prefs.setUserName(com.nbansal.afterglow.home.cleanName(name)) }
+
+    fun countHomeVisit() = scope.launch { if (!state.hintDone) prefs.countHomeVisit() }
+    fun dismissHint() = scope.launch { if (!state.hintDone) prefs.setHintDone() }
 
     fun finishOnboarding() { scope.launch { prefs.setOnboarded(true) } }
 
@@ -134,6 +139,7 @@ class AppModel(val app: Application) {
     var updateStatus by mutableStateOf(""); private set
     var needInstallPermission by mutableStateOf(false); private set
     private var busy = false
+    var updateCheckFailed by mutableStateOf(false); private set
 
     val updateAvailable: Boolean
         get() = latest?.let { Versions.isNewer(it.tag, versionName(app)) } == true
@@ -172,9 +178,10 @@ class AppModel(val app: Application) {
             val result = withContext(Dispatchers.IO) { runCatching { updater.latest() } }
             result.onSuccess {
                 latest = it
+                updateCheckFailed = false
                 updateStatus = if (updateAvailable) "Update available" else "You are up to date"
                 prefs.setLastUpdateCheck(System.currentTimeMillis())
-            }.onFailure { updateStatus = "Could not check (no network?)" }
+            }.onFailure { updateStatus = "Could not check (no network?)"; updateCheckFailed = true }
             busy = false
         }
     }

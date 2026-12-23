@@ -20,12 +20,15 @@ object RemoteKeys {
     private const val Netflix = "com.netflix.ninja"
     private const val PrimeVideo = "com.amazon.amazonvideo.livingroom"
 
-    fun builtIn(keyCode: Int): RemoteAction? = when (keyCode) {
-        KeyEvent.KEYCODE_SETTINGS, KeyEvent.KEYCODE_NOTIFICATION -> RemoteAction.Panel
-        4062 -> RemoteAction.Launch(Netflix)
-        4099 -> RemoteAction.Launch(PrimeVideo)
-        else -> null
-    }
+    /** Known TCL / Google TV key codes and what they do out of the box; Learn a button can override any of them. */
+    private val Known: Map<Int, RemoteAction> = mapOf(
+        KeyEvent.KEYCODE_SETTINGS to RemoteAction.Panel, // 176, Google remotes
+        KeyEvent.KEYCODE_NOTIFICATION to RemoteAction.Panel, // 83, the TCL "Settings" key
+        4062 to RemoteAction.Launch(Netflix),
+        4099 to RemoteAction.Launch(PrimeVideo),
+    )
+
+    fun builtIn(keyCode: Int): RemoteAction? = Known[keyCode]
 
     /** The one dispatch rule: while learning, capture the code before any mapping; else the owner's mapping first, then the built-ins. */
     fun resolve(keyCode: Int, userMappings: Map<Int, String>, learning: Boolean = false): RemoteAction? = when {

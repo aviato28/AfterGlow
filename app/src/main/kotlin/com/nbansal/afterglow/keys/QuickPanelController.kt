@@ -6,7 +6,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.nbansal.afterglow.core.Notice
 import com.nbansal.afterglow.data.Prefs
+import com.nbansal.afterglow.takeover.AdbExplainer
 import com.nbansal.afterglow.panel.QuickPanel
 import com.nbansal.afterglow.panel.SleepWarning
 import com.nbansal.afterglow.takeover.Takeover
@@ -81,7 +83,9 @@ class QuickPanelController(private val app: Application, private val prefs: Pref
     /** Bumped after a change so pages re-read [channelOff]. */
     var channelTick by mutableIntStateOf(0); private set
 
-    private fun work(working: String, block: suspend () -> String) {
+    private fun work(working: String, block: suspend () -> String) = AdbExplainer.gate(app) { doWork(working, block) }
+
+    private fun doWork(working: String, block: suspend () -> String) {
         if (busy) return
         busy = true
         message = working
@@ -90,8 +94,10 @@ class QuickPanelController(private val app: Application, private val prefs: Pref
                 try {
                     block()
                 } catch (e: AdbException) {
+                    Notice.show(app, "That didn't work: the TV did not answer.")
                     TakeoverController.explain(e)
                 } catch (e: Exception) {
+                    Notice.show(app, "Something went wrong.")
                     "Something went wrong: ${e.message}"
                 } finally {
                     adb.close()

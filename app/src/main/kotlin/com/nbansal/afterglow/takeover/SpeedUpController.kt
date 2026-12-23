@@ -5,6 +5,7 @@ import android.os.Build
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.nbansal.afterglow.core.Notice
 import com.nbansal.afterglow.data.Prefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -16,7 +17,7 @@ import kotlinx.coroutines.withContext
 
 enum class SpeedUpStep { List, Confirm, Working, Result }
 
-/** Runs "Speed up my TV" in app-lifetime scope so leaving the page never cancels it halfway. */
+/** Runs "Tidy up my TV" in app-lifetime scope so leaving the page never cancels it halfway. */
 class SpeedUpController(private val app: Application, prefs: Prefs) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val adb = AdbShell(app)
@@ -31,6 +32,13 @@ class SpeedUpController(private val app: Application, prefs: Prefs) {
     private var known: Set<String> = emptySet()
 
     fun toggle(pkg: String) { ticked = if (pkg in ticked) ticked - pkg else ticked + pkg }
+    /** One button: tick exactly the recommended preset, then the same confirmation as a hand-picked list. */
+    fun beginRecommended(offered: List<DebloatItem>) {
+        if (step != SpeedUpStep.List) return
+        ticked = Debloat.recommended(offered)
+        begin()
+    }
+    fun clearTicks() { ticked = emptySet() }
     fun begin() { if (ticked.isNotEmpty() && step == SpeedUpStep.List) step = SpeedUpStep.Confirm }
     fun cancel() { if (step != SpeedUpStep.Working) step = SpeedUpStep.List }
 
@@ -56,14 +64,19 @@ class SpeedUpController(private val app: Application, prefs: Prefs) {
         run("Restoring… " + AdbShell.AllowHint) { flow.restore(pkg, known) }
     }
 
-    private fun run(working: String, block: suspend () -> SpeedUpResult) {
+    private fun run(working: String, block: suspend () -> SpeedUpResult) = AdbExplainer.gate(app) { doRun(working, block) }
+
+    private fun doRun(working: String, block: suspend () -> SpeedUpResult) {
         step = SpeedUpStep.Working
         message = working
         scope.launch {
             val text = withContext(NonCancellable + Dispatchers.IO) {
                 try {
-                    describe(block())
+                    val r = block()
+                    if (r.failed.isNotEmpty() || r.stoppedEarly) Notice.show(app, "Tidy up couldn't change everything.")
+                    describe(r)
                 } catch (e: AdbException) {
+                    Notice.show(app, "Tidy up didn't work: the TV did not answer.")
                     TakeoverController.explain(e)
                 } finally {
                     adb.close()

@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -64,7 +65,15 @@ class SettingsRow(val label: String, val value: String? = null, val onClick: () 
 
 /** A titled, scrolling list of big rows; the first row takes focus when the page opens. */
 @Composable
-fun SettingsPage(title: String, rows: List<SettingsRow>, modifier: Modifier = Modifier, headerHeight: Dp = 170.dp, header: (@Composable () -> Unit)? = null) {
+fun SettingsPage(
+    title: String,
+    rows: List<SettingsRow>,
+    modifier: Modifier = Modifier,
+    headerHeight: Dp = 170.dp,
+    focus: MutableIntState? = null,
+    header: (@Composable () -> Unit)? = null,
+) {
+    val start = remember { (focus?.intValue ?: 0).coerceIn(0, maxOf(0, rows.size - 1)) }
     val first = remember { FocusRequester() }
     LaunchedEffect(rows.isNotEmpty()) { if (rows.isNotEmpty()) first.focusSoon() }
     Box(modifier.fillMaxSize()) {
@@ -72,13 +81,18 @@ fun SettingsPage(title: String, rows: List<SettingsRow>, modifier: Modifier = Mo
         header?.let { Box(Modifier.padding(start = 100.dp, top = 130.dp, end = 100.dp)) { it() } }
         LazyColumn(
             Modifier.padding(top = if (header != null) 130.dp + headerHeight else 120.dp).width(1100.dp),
-            state = rememberLazyListState(),
+            state = rememberLazyListState(start),
             contentPadding = PaddingValues(start = Ag.MarginX, top = 24.dp, bottom = 60.dp, end = 24.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             items(rows.size) { i ->
                 val r = rows[i]
-                ListRow(r.label, if (i == 0) Modifier.focusRequester(first) else Modifier, r.value, onClick = r.onClick)
+                ListRow(
+                    r.label,
+                    (if (i == start) Modifier.focusRequester(first) else Modifier).onFocusChanged { if (it.isFocused) focus?.intValue = i },
+                    r.value,
+                    onClick = r.onClick,
+                )
             }
         }
     }
@@ -125,7 +139,7 @@ fun SettingsHub(sections: List<SettingsSection>, state: SettingsHubState, modifi
             },
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text("SETTINGS", style = Ag.SectionCaps, modifier = Modifier.padding(start = 24.dp, bottom = 14.dp))
+            Text("Settings", style = Ag.SectionCaps, modifier = Modifier.padding(start = 24.dp, bottom = 14.dp))
             sections.forEachIndexed { i, sec ->
                 RailItem(sec, active = i == section, Modifier.focusRequester(rails[i]).testTag(TAG_RAIL_PREFIX + i),
                     onFocus = { state.section = i }) { toContent() }
@@ -184,6 +198,6 @@ private fun RailItem(sec: SettingsSection, active: Boolean, modifier: Modifier, 
     ) {
         PathIcon(sec.icon, 32.dp, if (active) accent else Ag.Ink)
         Spacer(Modifier.width(20.dp))
-        Text(sec.title, style = Ag.Body.copy(color = if (active) accent else Ag.Ink, fontWeight = if (active) FontWeight.Medium else FontWeight.Normal), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(sec.title, style = Ag.Body.copy(color = if (active) accent else Ag.Ink, fontWeight = if (active) FontWeight.Medium else FontWeight.Light), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

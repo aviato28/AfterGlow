@@ -22,6 +22,7 @@ private fun canvasDensity(context: Context): Density =
 @Composable
 fun TvCanvas(content: @Composable () -> Unit) {
     CompositionLocalProvider(densityOf(LocalContext.current)) {
+        NightSync()
         Box(Modifier.fillMaxSize()) { content() }
     }
 }

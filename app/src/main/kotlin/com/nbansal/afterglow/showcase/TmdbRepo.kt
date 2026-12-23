@@ -12,7 +12,7 @@ class TmdbRepo(private val context: Context) {
     private val poolFile get() = File(context.filesDir, "showcase-pool.json")
     private val detailsFile get() = File(context.filesDir, "showcase-details.json")
     private val genresFile get() = File(context.filesDir, "showcase-genres.json")
-    private val providersFile get() = File(context.filesDir, "showcase-providers.json")
+    private val providersFile get() = File(context.filesDir, "showcase-providers-${ShowcaseLogic.region()}.json")
     private val detailsLock = Any()
     val store = ShowcaseStore(context)
 
@@ -50,7 +50,7 @@ class TmdbRepo(private val context: Context) {
     fun fetchDetails(titles: List<ShowTitle>, key: String): Map<Int, ShowDetails> {
         val out = LinkedHashMap<Int, ShowDetails>()
         for (t in titles) {
-            runCatching { Tmdb.parseDetails(get(Tmdb.detailsPath(t), key), t.type) }.getOrNull()?.let { out[t.id] = it }
+            runCatching { Tmdb.parseDetails(get(Tmdb.detailsPath(t), key), t.type, ShowcaseLogic.region()) }.getOrNull()?.let { out[t.id] = it }
         }
         if (out.isNotEmpty()) synchronized(detailsLock) { writeDetails(readDetails() + out) }
         return out
@@ -67,7 +67,7 @@ class TmdbRepo(private val context: Context) {
     private fun installedProviders(key: String, nowMs: Long): Map<Int, String> {
         if (!ShowcaseLogic.fresh(providersFile.lastModified(), nowMs, Picks.PROVIDERS_MS)) {
             runCatching {
-                val body = get(Picks.PROVIDERS, key)
+                val body = get(Picks.providersPath(ShowcaseLogic.region()), key)
                 if (Picks.parseProviders(body).isNotEmpty()) providersFile.writeText(body)
             }
         }
@@ -98,7 +98,7 @@ class TmdbRepo(private val context: Context) {
         val providers = installedProviders(key, nowMs)
         var firstError: Throwable? = null
         val candidates = ArrayList<ShowTitle>()
-        for (q in Picks.queries(providers, taste)) {
+        for (q in Picks.queries(providers, taste, ShowcaseLogic.region())) {
             val body = try {
                 get(q.path, key)
             } catch (e: Exception) {
@@ -117,7 +117,7 @@ class TmdbRepo(private val context: Context) {
             for ((id, name) in providers) {
                 val titles = ArrayList<ShowTitle>()
                 for (type in listOf("movie", "tv")) {
-                    runCatching { get(Picks.discoverPath(type, 1, listOf(id), taste, null), key) }.getOrNull()
+                    runCatching { get(Picks.discoverPath(type, 1, listOf(id), taste, null, ShowcaseLogic.region()), key) }.getOrNull()
                         ?.let { titles.addAll(Tmdb.parseTrending(it, genres, 100, type)) }
                 }
                 byProvider.add(name to titles)
@@ -135,7 +135,7 @@ class TmdbRepo(private val context: Context) {
         return pool
     }
 
-    /** Settings > Look > Test key. Throws when the key is not accepted. */
+    /** Settings > Home > TMDB key > Test key. Throws when the key is not accepted. */
     fun testKey(key: String) {
         get(Tmdb.CONFIG, key)
     }

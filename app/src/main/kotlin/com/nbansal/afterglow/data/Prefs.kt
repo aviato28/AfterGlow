@@ -4,10 +4,12 @@ import android.content.Context
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.nbansal.afterglow.home.HintLogic
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -33,8 +35,8 @@ data class PrefState(
     val sleepEndMs: Long = 0L,
     /** Optional first name for the greeting; "" = none. */
     val userName: String = "",
-    /** Settings > Look: Showcase home (TMDB artwork) instead of Lite. */
-    val showcase: Boolean = false,
+    /** Settings > Home > Artwork. Stored under the old Lite/Showcase key: an explicit "Lite" stays off, never chosen = on (used once a key is set). */
+    val artwork: Boolean = true,
     /** TMDB v3 key or v4 token. Stored here only: never logged, never in the repo. */
     val tmdbKey: String = "",
     /** Package that opens TMDB links when Watch is pressed; "" = not chosen. */
@@ -43,6 +45,9 @@ data class PrefState(
     val firmwareFlag: Boolean = false,
     val firmwareCheckMs: Long = 0L,
     val firmwarePromptMs: Long = 0L,
+    /** "Hold OK for options": Home visits counted, and whether a long press has already happened. */
+    val hintVisits: Int = 0,
+    val hintDone: Boolean = false,
     /** False until DataStore has delivered its first value (so first-run screens never flash). */
     val loaded: Boolean = false,
 )
@@ -65,12 +70,14 @@ class Prefs(context: Context) {
             quickPanel = p[QUICK_PANEL] ?: false,
             sleepEndMs = p[SLEEP_END] ?: 0L,
             userName = p[USER_NAME] ?: "",
-            showcase = p[SHOWCASE] ?: false,
+            artwork = p[SHOWCASE] ?: true,
             tmdbKey = p[TMDB_KEY] ?: "",
             openWith = p[OPEN_WITH] ?: "",
             firmwareFlag = p[FW_FLAG] ?: false,
             firmwareCheckMs = p[FW_CHECK] ?: 0L,
             firmwarePromptMs = p[FW_PROMPT] ?: 0L,
+            hintVisits = p[HINT_VISITS] ?: 0,
+            hintDone = p[HINT_DONE] ?: false,
             loaded = true,
         )
     }
@@ -95,7 +102,7 @@ class Prefs(context: Context) {
 
     suspend fun setUserName(name: String) = edit { if (name.isEmpty()) it.remove(USER_NAME) else it[USER_NAME] = name }
 
-    suspend fun setShowcase(on: Boolean) = edit { it[SHOWCASE] = on }
+    suspend fun setArtwork(on: Boolean) = edit { it[SHOWCASE] = on }
 
     suspend fun setTmdbKey(key: String) = edit { if (key.isEmpty()) it.remove(TMDB_KEY) else it[TMDB_KEY] = key }
 
@@ -105,11 +112,16 @@ class Prefs(context: Context) {
     suspend fun setFirmwareCheck(ms: Long) = edit { it[FW_CHECK] = ms }
     suspend fun setFirmwarePrompt(ms: Long) = edit { it[FW_PROMPT] = ms }
 
+    suspend fun countHomeVisit() = edit { it[HINT_VISITS] = HintLogic.afterVisit(it[HINT_VISITS] ?: 0) }
+    suspend fun setHintDone() = edit { it[HINT_DONE] = true }
+
     private suspend fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
         store.edit { block(it) }
     }
 
     companion object {
+        private val HINT_VISITS = intPreferencesKey("hint_visits")
+        private val HINT_DONE = booleanPreferencesKey("hint_done")
         private val FAVOURITES = stringPreferencesKey("favourites")
         private val HIDDEN = stringSetPreferencesKey("hidden")
         private val NAMES = stringPreferencesKey("names")

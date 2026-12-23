@@ -16,13 +16,13 @@ import com.nbansal.afterglow.saver.Saver
 import com.nbansal.afterglow.showcase.ShowcaseImages
 import com.nbansal.afterglow.ui.Ag
 
-/** Screensaver page: shows the current one in plain words; also used as an onboarding step via [extraRows]. */
+/** Screensaver page: shows the current one in plain words. */
 @Composable
-fun ScreensaverPage(model: AppModel, extraRows: List<SettingsRow> = emptyList()) {
+fun ScreensaverPage(model: AppModel) {
     val s = model.saver
     val context = LocalContext.current
     LaunchedEffect(Unit) { s.refresh() }
-    // Artwork is only offered once Showcase has saved at least 3 backdrops on the TV.
+    // Artwork is only offered once artwork Home has saved at least 3 backdrops on the TV.
     val artwork = remember { ArtLogic.available(ShowcaseImages.cachedBackdrops(context).size) }
     val rows = buildList {
         add(SettingsRow("Use Sunset clock") { s.use(Saver.Component) })
@@ -31,7 +31,6 @@ fun ScreensaverPage(model: AppModel, extraRows: List<SettingsRow> = emptyList())
         add(SettingsRow("Open screen saver settings") {
             runCatching { context.startActivity(Intent(Settings.ACTION_DREAM_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         })
-        addAll(extraRows)
     }
     val text = "Now: ${s.current}\n" + s.message.ifEmpty {
         "Choose Sunset clock or Artwork. The screensaver starts after the TV's own timeout, which is set in the TV's Settings > Device Preferences > Screen saver. " +

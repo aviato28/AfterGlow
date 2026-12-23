@@ -104,12 +104,12 @@ object Tmdb {
     /** Best logo file path (the first of [pickLogos]); "" = none. */
     fun pickLogo(logos: JSONArray?): String = pickLogos(logos).firstOrNull() ?: ""
 
-    /** Age rating: region IN, else US. Movies: first non-empty `certification` of the region in `release_dates`; tv: `rating` in `content_ratings`. */
-    fun pickCert(root: JSONObject, type: String): String {
+    /** Age rating: the TV's region, else US. Movies: first non-empty `certification` of the region in `release_dates`; tv: `rating` in `content_ratings`. */
+    fun pickCert(root: JSONObject, type: String, home: String = ShowcaseLogic.DEFAULT_REGION): String {
         val results = if (type == "movie") root.optJSONObject("release_dates")?.optJSONArray("results")
         else root.optJSONObject("content_ratings")?.optJSONArray("results")
         if (results == null) return ""
-        for (region in listOf("IN", "US")) {
+        for (region in listOf(home, "US")) {
             for (i in 0 until results.length()) {
                 val r = results.optJSONObject(i) ?: continue
                 if (r.optString("iso_3166_1") != region) continue
@@ -128,7 +128,7 @@ object Tmdb {
         return ""
     }
 
-    fun parseDetails(json: String, type: String): ShowDetails {
+    fun parseDetails(json: String, type: String, region: String = ShowcaseLogic.DEFAULT_REGION): ShowDetails {
         val o = JSONObject(json)
         val runtime = if (type == "movie") o.optInt("runtime", 0) else o.optJSONArray("episode_run_time")?.optInt(0, 0) ?: 0
         val genres = ArrayList<String>()
@@ -143,7 +143,7 @@ object Tmdb {
         return ShowDetails(
             logo = logos.firstOrNull() ?: "",
             logos = logos,
-            cert = pickCert(o, type),
+            cert = pickCert(o, type, region),
             runtime = runtime.coerceAtLeast(0),
             genres = genres,
             released = date.trim(),
@@ -259,7 +259,7 @@ object Tmdb {
 
     /** Readable message for Settings. Never includes the URL or key. */
     fun errorText(e: Throwable): String = when {
-        e is TmdbHttpException && e.code == 401 -> "TMDB did not accept the key (401). Check it in Settings > Look."
+        e is TmdbHttpException && e.code == 401 -> "TMDB did not accept the key (401). Check it in Settings > Home > TMDB key."
         e is TmdbHttpException && e.code == 429 -> "TMDB is busy (429). Try again later."
         e is TmdbHttpException -> "TMDB error ${e.code}"
         e is java.io.IOException -> "Could not reach TMDB (no network?)"

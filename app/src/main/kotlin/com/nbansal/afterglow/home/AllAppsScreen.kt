@@ -1,6 +1,18 @@
 package com.nbansal.afterglow.home
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import com.nbansal.afterglow.ui.IconSettings
+import com.nbansal.afterglow.ui.PathIcon
+import com.nbansal.afterglow.ui.glass
+import com.nbansal.afterglow.ui.tvFocus
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,6 +42,8 @@ import com.nbansal.afterglow.ui.Ag
 import com.nbansal.afterglow.ui.AppTile
 import com.nbansal.afterglow.ui.focusSoon
 
+const val TAG_SETTINGS = "pill-settings"
+
 @Composable
 fun AllAppsScreen(
     apps: List<AppEntry>,
@@ -39,6 +53,8 @@ fun AllAppsScreen(
     onOpen: (AppEntry) -> Unit,
     onOptions: (AppEntry) -> Unit,
     modifier: Modifier = Modifier,
+    onSettings: () -> Unit = {},
+    updateAvailable: Boolean = false,
 ) {
     val state = rememberLazyGridState()
     val requesters = remember(apps.size) { List(apps.size) { FocusRequester() } }
@@ -50,7 +66,19 @@ fun AllAppsScreen(
         }
     }
     Box(modifier.fillMaxSize()) {
-        Text("ALL APPS", style = Ag.SectionCaps, modifier = Modifier.padding(start = 100.dp, top = Ag.MarginY + 20.dp))
+        Text("All apps", style = Ag.SectionCaps, modifier = Modifier.padding(start = 100.dp, top = Ag.MarginY + 20.dp))
+        Row(
+            Modifier.align(Alignment.TopEnd).padding(top = Ag.MarginY, end = Ag.MarginX).height(64.dp).testTag(TAG_SETTINGS)
+                .tvFocus(RoundedCornerShape(32.dp), onSettings)
+                .glass(RoundedCornerShape(32.dp))
+                .padding(horizontal = 34.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            PathIcon(IconSettings, 26.dp, Ag.Muted)
+            Text("Settings", style = Ag.Label.copy(fontWeight = FontWeight.Medium, color = Ag.Muted), maxLines = 1)
+            if (updateAvailable) Box(Modifier.size(12.dp).background(Ag.Amber, CircleShape))
+        }
         LazyVerticalGrid(
             columns = GridCells.Fixed(5),
             state = state,
@@ -62,7 +90,7 @@ fun AllAppsScreen(
             if (recents.isNotEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }, key = "recent") {
                     Column {
-                        Text("RECENT", style = Ag.SectionCaps, modifier = Modifier.padding(bottom = 16.dp))
+                        Text("Recent", style = Ag.SectionCaps, modifier = Modifier.padding(bottom = 16.dp))
                         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                             for (slot in 0 until Recents.MAX) {
                                 Box(Modifier.weight(1f)) {

@@ -58,12 +58,14 @@ class KeyReader(
 ) {
     /** Runs until cancelled; [onKey] gets each fresh press. */
     suspend fun run(onKey: (Int) -> Unit) {
+        var refused = 0
         while (true) {
             val started = now()
             val source = adb()
             KeyWatch.source = source.name
             KeyWatch.readerSinceMs = started
             KeyWatch.lastHeartbeatMs = 0L
+            var lines = 0
             try {
                 coroutineScope {
                     val watchdog = launch {
@@ -74,6 +76,7 @@ class KeyReader(
                     }
                     source.keyDowns { line ->
                         KeyWatch.linesSeen++
+                        if (lines++ == 0) { KeyWatch.connected = true; refused = 0; KeyWatch.failures = 0 }
                         if (Heartbeat.TEXT in line) KeyWatch.lastHeartbeatMs = now()
                     }.collect(onKey)
                     watchdog.cancel()
@@ -85,13 +88,19 @@ class KeyReader(
                 KeyWatch.lastError = "${source.name}: ${e.message ?: e.javaClass.simpleName}"
             }
             KeyWatch.source = "none"
-            sleep((RetryMs - (now() - started)).coerceAtLeast(0))
+            KeyWatch.connected = false
+            if (lines == 0) { refused++; KeyWatch.failures = refused }
+            sleep((retryDelay(refused) - (now() - started)).coerceAtLeast(0))
         }
     }
 
     companion object {
         const val RetryMs = 5_000L
         const val StaleMs = 75_000L
+        const val MaxRetryMs = 60_000L
+
+        /** 5 s after a working run or the first refusal, then doubling up to [MaxRetryMs], so a refused connection never spams prompts. */
+        fun retryDelay(refused: Int): Long = (RetryMs shl (refused - 1).coerceIn(0, 4)).coerceAtMost(MaxRetryMs)
         private const val WatchdogCheckMs = 5_000L
 
         /** No heartbeat line for [StaleMs] since the later of the reader start and the last heartbeat: the log connection is dead. */

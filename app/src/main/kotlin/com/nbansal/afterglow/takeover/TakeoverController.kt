@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.nbansal.afterglow.core.Notice
 import com.nbansal.afterglow.data.Prefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,7 +21,7 @@ enum class TakeoverStep { Idle, Confirm1, Confirm2, Working, Result }
  * Runs the takeover in app-lifetime scope and never cancels it halfway: leaving the page while it works
  * must not leave a half state.
  */
-class TakeoverController(app: Application, private val prefs: Prefs) {
+class TakeoverController(private val app: Application, private val prefs: Prefs) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val adb = AdbShell(app)
     private val flow = TakeoverFlow(adb, app.packageName, object : DisabledStore {
@@ -33,7 +34,7 @@ class TakeoverController(app: Application, private val prefs: Prefs) {
     var homeNow by mutableStateOf<String?>(null); private set
 
     fun begin() { if (step == TakeoverStep.Idle || step == TakeoverStep.Result) step = TakeoverStep.Confirm1 }
-    fun confirm() { if (step == TakeoverStep.Confirm1) step = TakeoverStep.Confirm2 else if (step == TakeoverStep.Confirm2) start() }
+    fun confirm() { if (step == TakeoverStep.Confirm1) step = TakeoverStep.Confirm2 else if (step == TakeoverStep.Confirm2) AdbExplainer.gate(app) { start() } }
     fun cancel() { if (step != TakeoverStep.Working) step = TakeoverStep.Idle }
 
     /** Set by [refreshRestoreProbe]: a known home app is switched off even though our list is empty. */
@@ -51,6 +52,11 @@ class TakeoverController(app: Application, private val prefs: Prefs) {
 
     fun restore() {
         if (step == TakeoverStep.Working) return
+        AdbExplainer.gate(app) { doRestore() }
+    }
+
+    private fun doRestore() {
+        if (step == TakeoverStep.Working) return
         step = TakeoverStep.Working
         message = "Restoring… " + AdbShell.AllowHint
         scope.launch {
@@ -67,6 +73,7 @@ class TakeoverController(app: Application, private val prefs: Prefs) {
                     adb.close()
                 }
             }
+            if (result is FlowResult.Stopped) Notice.show(app, "Restoring Google TV didn't work. Open Settings > TV > Advanced.")
             finish(result)
         }
     }
@@ -87,6 +94,7 @@ class TakeoverController(app: Application, private val prefs: Prefs) {
                 try {
                     flow.makeHome()
                 } catch (e: AdbException) {
+                    Notice.show(app, "Couldn't change the Home button: the TV did not answer.")
                     FlowResult.Stopped(explain(e))
                 } finally {
                     adb.close()

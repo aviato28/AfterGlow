@@ -40,7 +40,6 @@ fun ListRow(label: String, modifier: Modifier = Modifier, value: String? = null,
             .tvFocus(RowShape, onClick, onLongClick)
             .clip(RowShape)
             .background(Ag.PillFill)
-            .border(1.dp, Ag.PillLine, RowShape)
             .padding(horizontal = 32.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
