@@ -90,6 +90,7 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.nbansal.afterglow.HomeActivity
 import com.nbansal.afterglow.core.CrashGuard
+import com.nbansal.afterglow.core.Notice
 import com.nbansal.afterglow.keys.KeyWatch
 import com.nbansal.afterglow.ui.Ag
 import com.nbansal.afterglow.ui.TvCanvas
@@ -179,6 +180,7 @@ object QuickPanel {
         } catch (e: Exception) {
             KeyWatch.lastPanelError = "${e.javaClass.simpleName}: ${e.message ?: ""}".take(160)
             CrashGuard.record(context, e)
+            Notice.show(context, "The quick panel couldn't open.")
             hide()
         }
     }
@@ -305,6 +307,7 @@ private fun PanelContent(context: Context, close: () -> Unit) {
             } catch (_: ActivityNotFoundException) {
             } catch (e: Exception) {
                 CrashGuard.record(context, e)
+                Notice.show(context, "Couldn't open that screen.")
                 return
             }
         }

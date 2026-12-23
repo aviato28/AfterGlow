@@ -35,6 +35,7 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.nbansal.afterglow.HomeActivity
 import com.nbansal.afterglow.core.AfterglowApp
 import com.nbansal.afterglow.core.CrashGuard
+import com.nbansal.afterglow.core.Notice
 import com.nbansal.afterglow.keys.KeyWatch
 import com.nbansal.afterglow.takeover.Adb
 import com.nbansal.afterglow.takeover.AdbShell
@@ -156,6 +157,7 @@ object SleepAlarm {
             }
         } catch (e: Exception) {
             CrashGuard.record(context, e)
+            Notice.show(context, "The sleep timer may run late on this TV.")
             runCatching { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, pi) }
         }
     }
@@ -201,6 +203,7 @@ suspend fun sleepTv(context: Context): Boolean {
     } catch (e: Exception) {
         CrashGuard.record(context, e)
     }
+    KeyWatch.sleepFailed = !off
     if (!off) {
         CrashGuard.record(context, IllegalStateException("Couldn't turn the TV off: sleep and power keys did not switch the screen off"))
         SleepWarning.showFailure(context)
@@ -222,7 +225,9 @@ object SleepWarning {
     }
 
     /** "Couldn't turn the TV off", until OK is pressed. */
-    fun showFailure(context: Context) = present(context) { WarningContent("Couldn't turn the TV off", "OK") { hide() } }
+    fun showFailure(context: Context) = if (!android.provider.Settings.canDrawOverlays(context)) {
+        Notice.show(context, "Couldn't turn the TV off")
+    } else present(context) { WarningContent("Couldn't turn the TV off", "OK") { hide() } }
 
     private fun present(context: Context, content: @Composable () -> Unit) {
         hide()
@@ -249,6 +254,7 @@ object SleepWarning {
             owner = o
         } catch (e: Exception) {
             CrashGuard.record(context, e)
+            Notice.show(context, "The sleep timer message couldn't be shown.")
             hide()
         }
     }

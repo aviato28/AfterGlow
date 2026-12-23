@@ -63,6 +63,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.widthIn
 import com.nbansal.afterglow.apps.AppEntry
 import com.nbansal.afterglow.ui.Ag
 import com.nbansal.afterglow.ui.LocalAccent
@@ -74,6 +75,7 @@ import java.util.Locale
 
 const val TAG_ALL_APPS = "pill-all-apps"
 const val TAG_SETTINGS = "pill-settings"
+const val TAG_PROBLEM = "home-problem"
 const val PEEK_COUNT = 9
 
 private val PillShape = RoundedCornerShape(36.dp)
@@ -99,6 +101,8 @@ fun HomeScreen(
     onAllApps: () -> Unit = {},
     onSettings: () -> Unit = { },
     showcase: ShowcaseUi? = null,
+    problem: String? = null,
+    onStatus: () -> Unit = {},
 ) {
     val now by rememberNow()
     val allApps = remember { FocusRequester() }
@@ -150,6 +154,14 @@ fun HomeScreen(
                     }
                 }
             }
+        }
+
+        if (problem != null) {
+            Box(
+                Modifier.align(Alignment.TopCenter).padding(top = Ag.MarginY + 8.dp).widthIn(max = 1000.dp).testTag(TAG_PROBLEM)
+                    .tvFocus(PillShape, onStatus, lift = 1.02f)
+                    .background(Color(0xF01C1614), PillShape).border(1.dp, Ag.PillLine, PillShape).padding(horizontal = 32.dp, vertical = 14.dp),
+            ) { Text(problem, style = Ag.Label.copy(fontSize = 22.sp), maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
 
         if (!sc) Column(Modifier.align(Alignment.TopStart).padding(start = Ag.MarginX, top = 240.dp, end = Ag.MarginX)) {

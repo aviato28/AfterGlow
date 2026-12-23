@@ -15,6 +15,7 @@ import android.os.PowerManager
 import com.nbansal.afterglow.R
 import com.nbansal.afterglow.core.AfterglowApp
 import com.nbansal.afterglow.core.CrashGuard
+import com.nbansal.afterglow.core.Notice
 import com.nbansal.afterglow.panel.SleepAlarm
 import com.nbansal.afterglow.panel.SleepWarning
 import kotlinx.coroutines.CoroutineScope
@@ -65,6 +66,7 @@ class KeyWatchService : Service() {
             armSleepTimer()
         } catch (e: Exception) {
             CrashGuard.record(this, e)
+            Notice.show(this, "Remote keys could not start.")
             stopSelf()
         }
     }
@@ -77,6 +79,8 @@ class KeyWatchService : Service() {
         SleepWarning.hide()
         scope.cancel()
         KeyWatch.running = false
+        KeyWatch.connected = false
+        KeyWatch.failures = 0
         super.onDestroy()
     }
 
@@ -106,13 +110,17 @@ class KeyWatchService : Service() {
                     KeyWatch.seen(code, now)
                     if (KeyWatch.learnFromLog(code, now)) return@run
                     if (!KeyWatch.serviceIgnores(code, now)) {
-                        runCatching { KeyWatch.handle(this@KeyWatchService, code, now) }.onFailure { CrashGuard.record(this@KeyWatchService, it) }
+                        runCatching { KeyWatch.handle(this@KeyWatchService, code, now) }.onFailure {
+                            CrashGuard.record(this@KeyWatchService, it)
+                            Notice.show(this@KeyWatchService, "That remote button didn't work.")
+                        }
                     }
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
                 CrashGuard.record(this@KeyWatchService, e)
+                Notice.show(this@KeyWatchService, "Remote keys stopped working.")
             }
         }
     }
@@ -159,7 +167,10 @@ class KeyWatchService : Service() {
 
         fun start(context: Context) {
             runCatching { context.startForegroundService(Intent(context, KeyWatchService::class.java)) }
-                .onFailure { CrashGuard.record(context, it) }
+                .onFailure {
+                    CrashGuard.record(context, it)
+                    Notice.show(context, "Remote keys could not start.")
+                }
         }
 
         fun stop(context: Context) {

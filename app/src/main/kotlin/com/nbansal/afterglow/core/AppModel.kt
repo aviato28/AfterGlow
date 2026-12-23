@@ -132,6 +132,7 @@ class AppModel(val app: Application) {
     var updateStatus by mutableStateOf(""); private set
     var needInstallPermission by mutableStateOf(false); private set
     private var busy = false
+    var updateCheckFailed by mutableStateOf(false); private set
 
     val updateAvailable: Boolean
         get() = latest?.let { Versions.isNewer(it.tag, versionName(app)) } == true
@@ -170,9 +171,10 @@ class AppModel(val app: Application) {
             val result = withContext(Dispatchers.IO) { runCatching { updater.latest() } }
             result.onSuccess {
                 latest = it
+                updateCheckFailed = false
                 updateStatus = if (updateAvailable) "Update available" else "You are up to date"
                 prefs.setLastUpdateCheck(System.currentTimeMillis())
-            }.onFailure { updateStatus = "Could not check (no network?)" }
+            }.onFailure { updateStatus = "Could not check (no network?)"; updateCheckFailed = true }
             busy = false
         }
     }

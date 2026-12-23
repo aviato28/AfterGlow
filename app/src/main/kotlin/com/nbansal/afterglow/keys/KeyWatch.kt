@@ -9,6 +9,8 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.nbansal.afterglow.core.AfterglowApp
+import com.nbansal.afterglow.core.CrashGuard
+import com.nbansal.afterglow.core.Notice
 import com.nbansal.afterglow.data.ButtonMap
 import com.nbansal.afterglow.home.KeyDedupe
 import com.nbansal.afterglow.home.RemoteAction
@@ -34,6 +36,11 @@ object KeyWatch {
     var running by mutableStateOf(false)
     var linesSeen by mutableIntStateOf(0)
     var lastError by mutableStateOf("")
+    /** The log reader has a live connection (a line arrived), and how many runs in a row ended without one. */
+    var connected by mutableStateOf(false)
+    var failures by mutableIntStateOf(0)
+    /** The last sleep-timer turn-off did not work. */
+    var sleepFailed by mutableStateOf(false)
     var recent by mutableStateOf<List<SeenKey>>(emptyList()); private set
 
     // Diagnostics (Settings > Quick panel).
@@ -120,7 +127,13 @@ object KeyWatch {
         if (!dedupe.isFirst(keyCode, nowMs)) return true
         when (action) {
             is RemoteAction.Learned -> { learned = action.keyCode; learning = false }
-            is RemoteAction.Launch -> { QuickPanel.hide(); model.launch(action.pkg) }
+            is RemoteAction.Launch -> {
+                QuickPanel.hide()
+                runCatching { model.launch(action.pkg) }.onFailure {
+                    CrashGuard.record(context, it)
+                    Notice.show(context, "Couldn't open that app.")
+                }
+            }
             RemoteAction.Panel ->
                 if (Settings.canDrawOverlays(context)) QuickPanel.toggle(context.applicationContext) else openTvSettings(context)
         }

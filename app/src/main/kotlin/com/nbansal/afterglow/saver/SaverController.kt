@@ -5,7 +5,9 @@ import android.provider.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.nbansal.afterglow.core.Notice
 import com.nbansal.afterglow.data.Prefs
+import com.nbansal.afterglow.takeover.AdbExplainer
 import com.nbansal.afterglow.takeover.AdbException
 import com.nbansal.afterglow.takeover.AdbShell
 import com.nbansal.afterglow.takeover.TakeoverController
@@ -38,7 +40,9 @@ class SaverController(private val app: Application, prefs: Prefs) {
     fun use(component: String = Saver.Component) = run { flow.use(component) }
     fun undo() = run { flow.undo() }
 
-    private fun run(block: suspend () -> SaverResult) {
+    private fun run(block: suspend () -> SaverResult) = AdbExplainer.gate(app) { doRun(block) }
+
+    private fun doRun(block: suspend () -> SaverResult) {
         if (busy) return
         busy = true
         message = "Working… " + AdbShell.AllowHint
@@ -47,6 +51,7 @@ class SaverController(private val app: Application, prefs: Prefs) {
                 try {
                     block().message
                 } catch (e: AdbException) {
+                    Notice.show(app, "The screensaver couldn't be changed.")
                     TakeoverController.explain(e) + "\nManual route: Settings > Device Preferences > Screen saver."
                 } finally {
                     adb.close()

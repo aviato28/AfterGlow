@@ -16,4 +16,5 @@ enum class Screen(val parent: Screen?) {
     QuickPanel(Settings),
     Packages(Settings),
     About(Settings),
+    Status(Settings),
 }

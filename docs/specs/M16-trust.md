@@ -18,3 +18,7 @@ Read `CLAUDE.md`, ROADMAP tasks 15, 19, 24 and mockup `docs/design/v3/status.png
 
 Tests: `./gradlew :app:testDebugUnitTest :app:assembleDebug` pass. Commit locally, never push. ROADMAP 15/19/24 -> "BUILT (M16), awaiting TV test".
 "## Not done" section at the end if anything is left.
+
+## Not done
+- Nothing checked on a TV yet (USB debugging detection, Developer options intent, overlay message).
+- The crash-loop auto-restore shows no on-screen message (it runs inside the crash handler); Settings > About still reports it.

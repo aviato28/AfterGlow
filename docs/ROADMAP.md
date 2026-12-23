@@ -82,7 +82,7 @@ Decided NOT to build: HDMI inputs row, weather, themes, settings backup for a se
     e. **Your taste (optional):** genres more/less, languages (English, Hindi, Korean...) in Settings > Look; long-press OK on a title = "Not interested" (never shown again).
 Mockups 12 Nov (owner asked for basic ones): `docs/design/v2/companion-tv.png`, `companion-phone.png` (task 11, now being removed), `settings-v2.png` (task 12: Settings with a left
 rail of icon sections and glass rows).
-15. **Explain USB debugging in the app** (owner, 14 Nov): the owner switched USB debugging off because of repeated "Allow USB debugging?" prompts, which
+15. **Explain USB debugging in the app** [BUILT (M16), awaiting TV test] (owner, 14 Nov): the owner switched USB debugging off because of repeated "Allow USB debugging?" prompts, which
     silently broke the quick panel over other apps (key watcher reads the log over loopback adb) and also disables Restore, auto-restore, companion typing and Speed up.
     Root cause of the prompts: Afterglow's own loopback connection (key watcher reconnects regularly) without "Always allow" ticked; the key is stable in filesDir.
     a. Before the first adb use (and on the Quick panel / Home button pages): one-time explainer "The TV will ask 'Allow USB debugging?'. That's Afterglow on this TV:
@@ -104,7 +104,7 @@ rail of icon sections and glass rows).
 
 **Afterglow 3: "one product" pass** (owner, 23 Dec: "all your suggestions"; mockups in `docs/design/v3/`). Promise: turn on the TV -> your apps instantly, beautiful.
 Most people never open Settings. Order: 19 -> 20 -> 21 first (trust, complexity, identity), then the rest.
-19. **Status screen + no silent failures.** Settings -> TV -> Status: one row per feature (Quick panel, Settings key in other apps, sleep timer, artwork/TMDB,
+19. **Status screen + no silent failures.** [BUILT (M16), awaiting TV test] Settings -> TV -> Status: one row per feature (Quick panel, Settings key in other apps, sleep timer, artwork/TMDB,
     updates, Home takeover) with a green/red dot, one plain sentence, and one Fix button when red (e.g. "USB debugging is off" -> opens Developer options).
     Any feature that fails says so on screen once (toast/banner), never only in CrashGuard. Small banner on Home when something important is off. Folds in task 15.
 20. **One Home, four Settings pages.** Drop the Lite/Showcase choice: artwork when a TMDB key is set, the warm gradient + greeting when not (`home-day/-night/-nokey`).
@@ -114,7 +114,7 @@ Most people never open Settings. Order: 19 -> 20 -> 21 first (trust, complexity,
     ~40%, no bright whites. Includes task 18. This is Afterglow's signature: a TV home that knows it's night.
 22. **Hide the taste knobs.** More of/Less of, languages, genres, "Open titles with" move to Advanced -> Tune picks with good defaults (region from the TV locale).
 23. **Tidy up my TV, one button.** Speed up becomes "Tidy up my TV (recommended)" applying the verified-safe preset; "Customise" opens today's list. Restore stays.
-24. **Remote keys just work.** Ship known key codes for TCL and Google remotes (Netflix 4062, Prime 4099, Settings 83, YouTube when learned) so mapping needs no
+24. **Remote keys just work.** [BUILT (M16), awaiting TV test] Ship known key codes for TCL and Google remotes (Netflix 4062, Prime 4099, Settings 83, YouTube when learned) so mapping needs no
     learning; Learn a button moves to Advanced.
 25. **Home details.** First favourite focused on open (one press to the top app); one row of favourites + "All apps"; a one-time "Hold OK for options" hint;
     sleep-timer chip near the clock while a timer runs; no boxed logos ever (task 16, else clean text title).

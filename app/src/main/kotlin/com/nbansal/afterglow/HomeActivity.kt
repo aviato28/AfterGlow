@@ -17,6 +17,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import com.nbansal.afterglow.core.Fix
+import com.nbansal.afterglow.core.Status
+import com.nbansal.afterglow.core.StatusReader
+import com.nbansal.afterglow.settings.StatusPage
+import com.nbansal.afterglow.takeover.AdbExplainer
+import com.nbansal.afterglow.ui.ExplainerDialog
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -96,6 +104,8 @@ class HomeActivity : ComponentActivity() {
     private var learning by KeyWatch::learning
     private var learned by KeyWatch::learned
 
+    private var adbOn by mutableStateOf(true)
+
     private val packageReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = model.refresh()
     }
@@ -155,6 +165,7 @@ class HomeActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         resumed = true
+        adbOn = StatusReader.adbOn(this)
         // The system may have stopped the key-watch service (low memory, an update): bring it back when the switch is on.
         if (!KeyWatch.running) KeyWatchService.startIfOn(this)
     }
@@ -252,16 +263,46 @@ class HomeActivity : ComponentActivity() {
             ),
         ),
         SettingsSection(
-            "About", "Version, updates and set up", IconInfo,
+            "About", "Status, version, updates and set up", IconInfo,
             listOf(
+                SettingsRow("Status", statusSummary()) { screen = Screen.Status },
                 SettingsRow("About") { screen = Screen.About },
                 SettingsRow("Set up again") { model.restartOnboarding(); screen = Screen.Onboarding },
             ),
         ),
     )
 
+    private fun statusSummary(): String {
+        val n = Status.problems(StatusReader.read(this, model, adbOn))
+        return if (n == 0) "All good" else "$n to fix"
+    }
+
+    private fun fix(f: Fix) {
+        when (f) {
+            Fix.DeveloperOptions -> StatusReader.openDeveloperOptions(this)
+            Fix.QuickPanelPage -> { KeyWatch.sleepFailed = false; screen = Screen.QuickPanel }
+            Fix.RestartWatcher -> KeyWatchService.startIfOn(this)
+            Fix.LookPage -> screen = Screen.Look
+            Fix.CheckUpdates -> model.checkForUpdates()
+            Fix.HomeButtonPage -> screen = Screen.HomeButton
+        }
+    }
+
+    /** The calm Home line: only after the problem has lasted a few seconds (the watcher needs a moment to start). */
+    @Composable
+    private fun homeProblem(): String? {
+        val now = if (model.loaded) Status.homeBanner(StatusReader.read(this, model, adbOn)) else null
+        var shown by remember { mutableStateOf<String?>(null) }
+        LaunchedEffect(now) {
+            if (now != null) delay(4_000)
+            shown = now
+        }
+        return shown
+    }
+
     @Composable
     private fun Content() {
+        AdbExplainer.pending?.let { ExplainerDialog(AdbExplainer.Text, { AdbExplainer.accept(this) }, { AdbExplainer.dismiss() }) }
         if (inOnboarding()) {
             OnboardingScreen(model, ::finishOnboarding)
             return
@@ -283,6 +324,8 @@ class HomeActivity : ComponentActivity() {
                 focusIndex = homeFocus,
                 homeSignal = homeSignal,
                 updateAvailable = model.updateAvailable,
+                problem = homeProblem(),
+                onStatus = { screen = Screen.Status },
                 onOpen = { model.launch(it.pkg) },
                 onOptions = { optionsFor = it },
                 onAllApps = { screen = Screen.AllApps },
@@ -323,6 +366,7 @@ class HomeActivity : ComponentActivity() {
             Screen.QuickPanel -> QuickPanelPage(model)
             Screen.Packages -> PackagesPage()
             Screen.About -> AboutPage(model)
+            Screen.Status -> StatusPage(model, ::fix)
         }
         }
 

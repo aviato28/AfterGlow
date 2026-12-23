@@ -5,6 +5,7 @@ import android.os.Build
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.nbansal.afterglow.core.Notice
 import com.nbansal.afterglow.data.Prefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -56,14 +57,19 @@ class SpeedUpController(private val app: Application, prefs: Prefs) {
         run("Restoring… " + AdbShell.AllowHint) { flow.restore(pkg, known) }
     }
 
-    private fun run(working: String, block: suspend () -> SpeedUpResult) {
+    private fun run(working: String, block: suspend () -> SpeedUpResult) = AdbExplainer.gate(app) { doRun(working, block) }
+
+    private fun doRun(working: String, block: suspend () -> SpeedUpResult) {
         step = SpeedUpStep.Working
         message = working
         scope.launch {
             val text = withContext(NonCancellable + Dispatchers.IO) {
                 try {
-                    describe(block())
+                    val r = block()
+                    if (r.failed.isNotEmpty() || r.stoppedEarly) Notice.show(app, "Speed up couldn't change everything.")
+                    describe(r)
                 } catch (e: AdbException) {
+                    Notice.show(app, "Speed up didn't work: the TV did not answer.")
                     TakeoverController.explain(e)
                 } finally {
                     adb.close()

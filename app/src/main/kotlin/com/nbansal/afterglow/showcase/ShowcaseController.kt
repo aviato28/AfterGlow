@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.nbansal.afterglow.core.Notice
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -97,7 +98,11 @@ class ShowcaseController(private val app: Application) {
                         titles = list
                     }
                     error = if (list.isEmpty() && titles.isEmpty()) "TMDB returned nothing to show" else ""
-                }.onFailure { error = Tmdb.errorText(it) }
+                }.onFailure {
+                    val text = Tmdb.errorText(it)
+                    if (error.isEmpty()) Notice.show(app, "Artwork couldn't be updated: $text")
+                    error = text
+                }
                 genres = withContext(Dispatchers.IO) { repo.cachedGenres() }
                 f = true
             } while (rerun)
