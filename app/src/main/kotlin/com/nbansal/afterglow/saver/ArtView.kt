@@ -12,6 +12,7 @@ import android.view.View
 import android.view.animation.LinearInterpolator
 import com.nbansal.afterglow.R
 import com.nbansal.afterglow.showcase.ShowcaseLogic
+import com.nbansal.afterglow.ui.NightPhase
 import java.io.File
 import java.time.LocalTime
 import java.util.concurrent.Executors
@@ -36,10 +37,10 @@ class ArtView(context: Context, files: List<File>) : View(context) {
     private var clock = ""
 
     private val photo = Paint(Paint.FILTER_BITMAP_FLAG)
-    private val dim = Paint().apply { color = Color.BLACK; alpha = (ShowcaseLogic.NIGHT_DIM * 255).toInt() }
+    private val dim = Paint().apply { color = Color.BLACK; alpha = (NightPhase.ART_DIM * 255).toInt() }
     private val clockPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = runCatching { resources.getFont(R.font.outfit) }.getOrNull()
-        runCatching { setFontVariationSettings("'wght' ${SaverStyle.ClockWeight + 100}") }
+        runCatching { setFontVariationSettings("'wght' ${SaverStyle.ClockWeight}") }
         textAlign = Paint.Align.RIGHT
         textSize = ClockSize
         color = SaverStyle.Warm
@@ -126,7 +127,7 @@ class ArtView(context: Context, files: List<File>) : View(context) {
         }
         if (night) canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), dim)
         val scale = width / SaverStyle.Width
-        clockPaint.alpha = if (night) (NightStyle.ClockAlpha * 255).toInt() else 255
+        clockPaint.color = if (night) NightStyle.ClockColor else SaverStyle.Warm
         canvas.save()
         canvas.scale(scale, scale)
         canvas.drawText(clock, SaverStyle.Width - MarginX, SaverStyle.Height - MarginY, clockPaint)

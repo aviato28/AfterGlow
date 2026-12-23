@@ -88,6 +88,9 @@ class AppModel(val app: Application) {
     /** Greeting name from onboarding or Afterglow settings: trimmed, 20 characters at most, empty clears it. */
     fun setUserName(name: String) = scope.launch { prefs.setUserName(com.nbansal.afterglow.home.cleanName(name)) }
 
+    fun countHomeVisit() = scope.launch { if (!state.hintDone) prefs.countHomeVisit() }
+    fun dismissHint() = scope.launch { if (!state.hintDone) prefs.setHintDone() }
+
     fun finishOnboarding() { scope.launch { prefs.setOnboarded(true) } }
 
     val recentApps: List<AppEntry>

@@ -18,6 +18,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.ContentScale
@@ -28,7 +30,14 @@ import androidx.compose.ui.unit.dp
 import com.nbansal.afterglow.apps.AppEntry
 import com.nbansal.afterglow.apps.rememberBanner
 
-val TileShape = RoundedCornerShape(20.dp)
+val TileShape = RoundedCornerShape(22.dp)
+
+private val NightTiles = ColorFilter.colorMatrix(
+    ColorMatrix().apply {
+        setToSaturation(NightPhase.TILE_SATURATION)
+        for (row in 0..2) for (column in 0..2) this[row, column] = this[row, column] * NightPhase.TILE_BRIGHTNESS
+    },
+)
 val LabelHeight = 40.dp
 
 /**
@@ -61,9 +70,11 @@ fun AppTile(
                 .onSizeChanged { px = it }
                 .tvFocus(shape, onClick, onLongClick, lift)
                 .clip(shape)
-                .then(Modifier),
         ) {
-            banner?.let { Image(it, null, Modifier.fillMaxWidth().aspectRatio(16f / 9f), contentScale = ContentScale.FillBounds) }
+            banner?.let { Image(
+                    it, null, Modifier.fillMaxWidth().aspectRatio(16f / 9f), contentScale = ContentScale.FillBounds,
+                    colorFilter = if (Ag.night) NightTiles else null,
+                ) }
         }
         if (showLabel) Text(
             app.label,

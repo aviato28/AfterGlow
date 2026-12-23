@@ -111,7 +111,7 @@ private fun HomeStep(model: AppModel, o: OnboardingState) {
             Text(
                 buildAnnotatedString {
                     append("Your TV asks once. Tick ")
-                    withStyle(SpanStyle(color = Ag.Ink, fontWeight = FontWeight.SemiBold)) { append("Always allow") }
+                    withStyle(SpanStyle(color = Ag.Ink, fontWeight = FontWeight.Medium)) { append("Always allow") }
                     append(".")
                 },
                 style = Ag.Body.copy(color = Ag.Muted, fontSize = 28.sp), modifier = Modifier.padding(top = 36.dp),
@@ -167,7 +167,6 @@ private fun PillButton(label: String, primary: Boolean, modifier: Modifier = Mod
     Box(
         modifier.height(72.dp).tvFocus(Pill, onClick)
             .background(if (primary) Ag.Ink else Ag.PillFill, Pill)
-            .border(1.dp, if (primary) Color.Transparent else Ag.PillLine, Pill)
             .padding(horizontal = 44.dp),
         contentAlignment = Alignment.Center,
     ) { Text(label, style = Ag.Label.copy(fontWeight = FontWeight.Medium, color = if (primary) Ag.Base else Ag.Ink), maxLines = 1) }

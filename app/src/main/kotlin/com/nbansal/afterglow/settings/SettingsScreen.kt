@@ -139,7 +139,7 @@ fun SettingsHub(sections: List<SettingsSection>, state: SettingsHubState, modifi
             },
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text("SETTINGS", style = Ag.SectionCaps, modifier = Modifier.padding(start = 24.dp, bottom = 14.dp))
+            Text("Settings", style = Ag.SectionCaps, modifier = Modifier.padding(start = 24.dp, bottom = 14.dp))
             sections.forEachIndexed { i, sec ->
                 RailItem(sec, active = i == section, Modifier.focusRequester(rails[i]).testTag(TAG_RAIL_PREFIX + i),
                     onFocus = { state.section = i }) { toContent() }
@@ -198,6 +198,6 @@ private fun RailItem(sec: SettingsSection, active: Boolean, modifier: Modifier, 
     ) {
         PathIcon(sec.icon, 32.dp, if (active) accent else Ag.Ink)
         Spacer(Modifier.width(20.dp))
-        Text(sec.title, style = Ag.Body.copy(color = if (active) accent else Ag.Ink, fontWeight = if (active) FontWeight.Medium else FontWeight.Normal), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(sec.title, style = Ag.Body.copy(color = if (active) accent else Ag.Ink, fontWeight = if (active) FontWeight.Medium else FontWeight.Light), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

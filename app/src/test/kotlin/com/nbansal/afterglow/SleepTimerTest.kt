@@ -45,9 +45,9 @@ class SleepTimerTest {
     fun subtitleShowsMinutesLeftRoundedUp() {
         assertEquals("Off", SleepTimer.subtitle(0, 5_000))
         assertEquals("Off", SleepTimer.subtitle(5_000, 5_000))
-        assertEquals("Off in 45 min", SleepTimer.subtitle(5_000 + 45 * minute, 5_000))
-        assertEquals("Off in 45 min", SleepTimer.subtitle(5_000 + 44 * minute + 1, 5_000))
-        assertEquals("Off in 1 min", SleepTimer.subtitle(5_000 + 1, 5_000))
+        assertEquals("45 min left", SleepTimer.subtitle(5_000 + 45 * minute, 5_000))
+        assertEquals("45 min left", SleepTimer.subtitle(5_000 + 44 * minute + 1, 5_000))
+        assertEquals("1 min left", SleepTimer.subtitle(5_000 + 1, 5_000))
     }
 
     @Test

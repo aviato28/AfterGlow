@@ -24,6 +24,7 @@ import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.nbansal.afterglow.panel.PanelOwner
 import com.nbansal.afterglow.ui.Ag
+import com.nbansal.afterglow.ui.NightSync
 import com.nbansal.afterglow.ui.densityOf
 
 /** A short on-screen message for a failure the owner should know about. Overlay (also over other apps) when allowed, else a toast. */
@@ -61,6 +62,7 @@ object Notice {
                 setViewTreeSavedStateRegistryOwner(o)
                 setViewTreeViewModelStoreOwner(o)
                 setContent {
+                    NightSync()
                     CompositionLocalProvider(densityOf(LocalContext.current)) {
                         val shape = RoundedCornerShape(36.dp)
                         Text(

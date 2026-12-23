@@ -84,7 +84,7 @@ fun SpeedUpPage(model: AppModel) {
     val first = remember(s.step, custom) { FocusRequester() }
     LaunchedEffect(s.step, custom) { first.focusSoon() }
     Box(Modifier.fillMaxSize()) {
-        Text("TIDY UP MY TV", style = Ag.SectionCaps, modifier = Modifier.padding(start = 100.dp, top = Ag.MarginY + 20.dp))
+        Text("Tidy up my TV", style = Ag.SectionCaps, modifier = Modifier.padding(start = 100.dp, top = Ag.MarginY + 20.dp))
         Text(text, style = Ag.Body.copy(color = Ag.Muted, fontSize = 22.sp), maxLines = 9, modifier = Modifier.padding(start = 100.dp, top = 120.dp, end = 100.dp))
         LazyColumn(
             Modifier.padding(top = 360.dp).width(1500.dp),

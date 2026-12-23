@@ -41,6 +41,7 @@ import com.nbansal.afterglow.takeover.Adb
 import com.nbansal.afterglow.takeover.AdbShell
 import com.nbansal.afterglow.takeover.AdbWhitelist
 import com.nbansal.afterglow.ui.Ag
+import com.nbansal.afterglow.ui.NightSync
 import com.nbansal.afterglow.ui.densityOf
 import com.nbansal.afterglow.ui.focusSoon
 import com.nbansal.afterglow.ui.tvFocus
@@ -69,8 +70,18 @@ object SleepTimer {
     /** New end time after one OK press. */
     fun cycle(endMs: Long, nowMs: Long): Long = endFor(next(stepFor(endMs - nowMs)), nowMs)
 
-    fun subtitle(endMs: Long, nowMs: Long): String =
-        if (endMs <= nowMs) "Off" else "Off in ${(endMs - nowMs + MinuteMs - 1) / MinuteMs} min"
+    private fun minutesLeft(endMs: Long, nowMs: Long) = (endMs - nowMs + MinuteMs - 1) / MinuteMs
+
+    fun subtitle(endMs: Long, nowMs: Long): String = if (endMs <= nowMs) "Off" else "${minutesLeft(endMs, nowMs)} min left"
+
+    /** The chip by Home's clock, or null when no timer runs. */
+    fun chip(endMs: Long, nowMs: Long): String? = if (endMs <= nowMs) null else "Sleep in ${minutesLeft(endMs, nowMs)} min"
+
+    /** Countdown ring: what is left of the chosen step, 0 to 1. */
+    fun fraction(endMs: Long, nowMs: Long): Float {
+        val left = endMs - nowMs
+        return if (left <= 0) 0f else (left.toFloat() / (stepFor(left) * MinuteMs)).coerceIn(0f, 1f)
+    }
 
     /** A timer that ended less than this long ago still fires when the service restarts; an older one is dropped (never on boot). */
     const val GraceMs = 10 * MinuteMs
@@ -239,6 +250,7 @@ object SleepWarning {
                 setViewTreeSavedStateRegistryOwner(o)
                 setViewTreeViewModelStoreOwner(o)
                 setContent {
+                    NightSync()
                     CompositionLocalProvider(densityOf(LocalContext.current)) { content() }
                 }
             }

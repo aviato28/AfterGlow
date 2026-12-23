@@ -4,17 +4,15 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.withTransform
-import kotlinx.coroutines.delay
+import com.nbansal.afterglow.home.rememberNow
 import java.time.LocalTime
 
 /** Sky colour by time of day. Morning 5-11, Day 11-17, Evening 17-21, Night 21-5. */
@@ -33,28 +31,50 @@ enum class GlowPhase(val amber: Float, val rose: Float, val violet: Float, val w
     )
 
     companion object {
-        fun at(time: LocalTime): GlowPhase = when (time.hour) {
-            in 5..10 -> Morning
-            in 11..16 -> Day
-            in 17..20 -> Evening
-            else -> Night
+        fun at(time: LocalTime): GlowPhase = when {
+            NightPhase.isNight(time) -> Night
+            time.hour < 11 -> Morning
+            time.hour < 17 -> Day
+            else -> Evening
         }
     }
 }
 
-private const val PHASE_REFRESH_MS = 15 * 60 * 1000L
-
-/** The current phase, re-evaluated every 15 minutes. No animation loop. */
+/** The current phase, following the minute tick (recomposes only when the phase changes). No animation loop. */
 @Composable
 fun rememberGlowPhase(): GlowPhase {
-    var phase by remember { mutableStateOf(GlowPhase.at(LocalTime.now())) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(PHASE_REFRESH_MS)
-            phase = GlowPhase.at(LocalTime.now())
+    val now = rememberNow()
+    val phase by remember(now) { derivedStateOf { GlowPhase.at(now.value.toLocalTime()) } }
+    return phase
+}
+
+/** Home without artwork (docs/design/v3/home-nokey.html): a sunset rising from the bottom edge, its strength set by [phase]. */
+@Composable
+fun SunsetBackground(phase: GlowPhase, modifier: Modifier = Modifier) {
+    val k = phase.amber / GlowPhase.Evening.amber * if (phase == GlowPhase.Night) 0.6f else 1f
+    val glow = remember(phase) {
+        Brush.radialGradient(
+            0f to phase.warm.copy(alpha = 0.85f * k),
+            0.38f to phase.mid.copy(alpha = 0.55f * k),
+            0.62f to Ag.Violet.copy(alpha = 0.45f * k),
+            0.78f to Ag.Violet.copy(alpha = 0f),
+            center = Offset.Zero,
+            radius = 1f,
+        )
+    }
+    val sky = remember(phase) {
+        if (phase == GlowPhase.Night) Brush.verticalGradient(listOf(Ag.Base, Ag.Base))
+        else Brush.verticalGradient(0f to Ag.Base, 0.55f to Color(0xFF120D10), 1f to Color(0xFF1A1018))
+    }
+    Canvas(modifier.fillMaxSize()) {
+        drawRect(sky)
+        withTransform({
+            translate(size.width * 0.5f, size.height * 1.08f)
+            scale(size.width * 1500f / 1920f, size.height * 620f / 1080f, pivot = Offset.Zero)
+        }) {
+            drawRect(glow, topLeft = Offset(-1f, -1f), size = Size(2f, 2f))
         }
     }
-    return phase
 }
 
 /**

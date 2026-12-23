@@ -42,9 +42,13 @@ object AdbWhitelist {
         "cmd notification allow_listener com.nbansal.afterglow/com.nbansal.afterglow.panel.NowPlayingListener"
     const val DisallowListener =
         "cmd notification disallow_listener com.nbansal.afterglow/com.nbansal.afterglow.panel.NowPlayingListener"
+    /** Quick panel > Screensaver now: the dream command, or the system's own dream launcher where that is missing. */
+    const val StartDream = "cmd dreams start-dreaming"
+    const val StartDreamLauncher = "am start -n com.android.systemui/.Somnambulator"
+
     private val Exact = setOf(
         ResolveHome, QueryHomes, ListDisabled, GetScreensaver, GetScreensaverEnabled,
-        Logcat, OverlayAllow, OverlayDefault, RevokeLogs, Sleep, Power, AllowListener, DisallowListener,
+        Logcat, OverlayAllow, OverlayDefault, RevokeLogs, Sleep, Power, AllowListener, DisallowListener, StartDream, StartDreamLauncher,
     )
 
     /** One component `pkg/class`, or several separated by commas (that is how the setting stores them), or the word null. */

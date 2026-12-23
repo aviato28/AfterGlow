@@ -25,6 +25,7 @@ class AdbWhitelistTest {
             "cmd notification disallow_listener com.nbansal.afterglow/com.nbansal.afterglow.panel.NowPlayingListener",
             "pm disable-user --user 0 com.tcl.channelplus", "pm enable com.tcl.channelplus",
             "input keyevent KEYCODE_POWER",
+            "cmd dreams start-dreaming", "am start -n com.android.systemui/.Somnambulator",
         ).forEach { assertTrue(it, AdbWhitelist.allows(it)) }
     }
 
@@ -41,7 +42,7 @@ class AdbWhitelistTest {
             "pm grant com.nbansal.afterglow android.permission.WRITE_SECURE_SETTINGS", "pm grant com.other.app android.permission.READ_LOGS",
             "pm grant com.nbansal.afterglow android.permission.READ_LOGS",
             "input keyevent KEYCODE_SLEEP; reboot", "input keyevent KEYCODE_POWER ", "input keyevent 19", "input text hi", "input keyevent KEYCODE_SLEEP ",
-            "input keyevent 26",
+            "input keyevent 26", "cmd dreams start-dozing", "am start -n com.other/.Thing",
             "cmd notification allow_listener com.other.app/com.other.app.Listener",
             "cmd notification allow_listener com.nbansal.afterglow/com.nbansal.afterglow.panel.NowPlayingListener; id",
             "cmd notification disallow_listener com.other.app/com.other.app.Listener", "cmd notification list",

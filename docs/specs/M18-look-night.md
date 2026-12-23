@@ -15,3 +15,12 @@ Read `CLAUDE.md`, ROADMAP tasks 18, 21, 25, 26, 28 and all of `docs/design/v3/` 
 
 Tests: unit tests for NightPhase, hint logic; existing tests updated. `./gradlew :app:testDebugUnitTest :app:assembleDebug` pass.
 Commit locally, never push. ROADMAP 18/21/25/26/28 -> "BUILT (M18), awaiting TV test". "## Not done" at end.
+
+## Not done
+- Picture/Sound tiles can't show the current mode ("Cinema"): they read "TV settings" and open the TV's Display/Sound screen, only if one resolves.
+  Where those land on the TCL is untested.
+- "Screensaver now" (adb `cmd dreams start-dreaming`, else SystemUI's Somnambulator) is untested on a TV.
+- Home has no Settings button (none in the mockup): a "Settings" pill on All apps opens the same menu; the quick panel's All settings does too.
+- Gone with the mockups: volume bar, Wi-Fi tile, previous/next in Now playing, hero Next button, dots, score ring and badges.
+- Only Home without a key was rendered and compared; hero, night, panel and night clock need the TV check.
+

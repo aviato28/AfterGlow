@@ -36,7 +36,7 @@ import com.nbansal.afterglow.home.AllAppsScreen
 import com.nbansal.afterglow.home.AppActions
 import com.nbansal.afterglow.home.AppOptions
 import com.nbansal.afterglow.home.HomeScreen
-import com.nbansal.afterglow.home.PEEK_COUNT
+import com.nbansal.afterglow.home.HintLogic
 import com.nbansal.afterglow.home.RemoteKeys
 import com.nbansal.afterglow.home.ShowcaseUi
 import com.nbansal.afterglow.home.openTvSettings
@@ -204,8 +204,13 @@ class HomeActivity : ComponentActivity() {
         return KeyWatch.handle(this, keyCode) || super.onKeyDown(keyCode, event)
     }
 
-    /** Quick panel > Afterglow settings. */
+    /** Quick panel > All settings (the TV's or Afterglow's). */
     private fun openFrom(intent: Intent?) {
+        if (intent?.getStringExtra(ExtraOpen) == OpenSettingsMenu) {
+            intent.removeExtra(ExtraOpen)
+            screen = Screen.Home
+            settingsMenu = true
+        }
         if (intent?.getStringExtra(ExtraOpen) == OpenSettings) {
             intent.removeExtra(ExtraOpen)
             hubState.inContent = false
@@ -326,10 +331,14 @@ class HomeActivity : ComponentActivity() {
             },
             label = "screen",
         ) { current ->
+        // Each time Home comes to the front counts towards the one-time hint.
+        if (current == Screen.Home) LaunchedEffect(resumed, model.state.loaded) { if (resumed && model.state.loaded) model.countHomeVisit() }
         when (current) {
             Screen.Home -> HomeScreen(
                 favourites = model.favourites,
-                peekApps = model.visibleApps.take(PEEK_COUNT),
+                sleepEndMs = KeyWatch.sleepEndMs,
+                showHint = model.state.loaded && HintLogic.visible(model.state.hintVisits, model.state.hintDone),
+                onLongPress = { model.dismissHint() },
                 userName = model.state.userName,
                 focusIndex = homeFocus,
                 homeSignal = homeSignal,
@@ -339,7 +348,6 @@ class HomeActivity : ComponentActivity() {
                 onOpen = { model.launch(it.pkg) },
                 onOptions = { optionsFor = it },
                 onAllApps = { screen = Screen.AllApps },
-                onSettings = { settingsMenu = true },
                 showcase = model.showcase.titles.takeIf { model.showcaseOn && it.isNotEmpty() }?.let {
                     ShowcaseUi(
                         titles = it,
@@ -363,6 +371,8 @@ class HomeActivity : ComponentActivity() {
                 focusIndex = allAppsFocus,
                 onOpen = { model.launch(it.pkg) },
                 onOptions = { optionsFor = it },
+                onSettings = { settingsMenu = true },
+                updateAvailable = model.updateAvailable,
             )
             Screen.Settings -> SettingsHub(settingsSections(settingsValues(), settingsActions()), hubState)
             Screen.Onboarding -> Unit
@@ -447,6 +457,7 @@ class HomeActivity : ComponentActivity() {
     companion object {
         const val ExtraOpen = "com.nbansal.afterglow.OPEN"
         const val OpenSettings = "settings"
+        const val OpenSettingsMenu = "settings-menu"
     }
 
     @Deprecated("Deprecated in Java")

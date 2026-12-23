@@ -8,7 +8,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.assertIsDisplayed
 import com.nbansal.afterglow.apps.AppEntry
 import com.nbansal.afterglow.home.HomeScreen
-import com.nbansal.afterglow.home.TAG_SETTINGS
+import com.nbansal.afterglow.home.TAG_FAVOURITE
 import com.nbansal.afterglow.home.TAG_ALL_APPS
 import com.nbansal.afterglow.ui.TvCanvas
 import org.junit.Assert.assertEquals
@@ -26,17 +26,16 @@ class HomeScreenTest {
     private val apps = List(7) { AppEntry("pkg.app$it", "pkg.app$it.Main", "App $it") }
 
     private fun checkHome() {
-        rule.setContent { TvCanvas { HomeScreen(favourites = apps.take(6), peekApps = apps, userName = "Naman") } }
+        rule.setContent { TvCanvas { HomeScreen(favourites = apps.take(6), userName = "Naman") } }
         rule.waitForIdle()
         rule.onNodeWithText("afterglow").assertIsDisplayed()
-        rule.onNodeWithText("FAVOURITES").assertIsDisplayed()
-        // The first favourite has focus and its label shows under the shelf.
-        rule.onNodeWithText("App 0").assertIsDisplayed()
+        // One press to the top app.
+        rule.onNodeWithTag(TAG_FAVOURITE + 0).assertIsFocused()
 
-        // The canvas is 1920 dp wide whatever the panel is: the icon buttons end 8 dp inside the pill, which ends at the 96 dp margin.
+        // The canvas is 1920 dp wide whatever the panel is: the All apps pill ends at the 96 dp margin.
         val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
-        val settings = rule.onNodeWithTag(TAG_SETTINGS).fetchSemanticsNode().boundsInRoot
-        assertEquals(1816f / 1920f, settings.right / root.width, 0.01f)
+        val pill = rule.onNodeWithTag(TAG_ALL_APPS).fetchSemanticsNode().boundsInRoot
+        assertEquals(1824f / 1920f, pill.right / root.width, 0.01f)
     }
 
     private fun checkNoFavourites() {

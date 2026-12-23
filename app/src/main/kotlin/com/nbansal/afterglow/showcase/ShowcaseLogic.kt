@@ -14,8 +14,7 @@ object ShowcaseLogic {
     const val MAX_IMAGE_FILES = 24
     const val DEFAULT_ACCENT = 0xFFFFB070.toInt()
     const val DRIFT_MS = 15_000
-    const val NIGHT_DIM = 0.4f
-
+    
     /** Ken Burns duration: doubled in the Night glow phase. */
     fun driftMs(night: Boolean): Int = if (night) DRIFT_MS * 2 else DRIFT_MS
 

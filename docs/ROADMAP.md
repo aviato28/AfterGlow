@@ -99,7 +99,7 @@ rail of icon sections and glass rows).
     `SleepTimer.plan` drops a passed timer. Owner checks: Quick panel "Turn off now", About -> last problem, a 15-min timer (does the 1-min warning show?).
     Fix: exact `AlarmManager` alarm (setExactAndAllowWhileIdle) as the clock instead of a coroutine delay; on firing try KEYCODE_SLEEP, then KEYCODE_POWER if the
     screen is still on after 5 s; if both fail show "Couldn't turn the TV off" on screen. A timer that passed less than 10 min ago while the TV stayed on still fires.
-18. **Sunset clock night version** (owner, 10 Dec): 21-05 near-black background (LCD backlight), clock ~60% brightness, a dim crescent moon instead of the sun,
+18. **Sunset clock night version** [BUILT (M18), awaiting TV test] (owner, 10 Dec): 21-05 near-black background (LCD backlight), clock ~60% brightness, a dim crescent moon instead of the sun,
     fine grain to hide banding; slow position drift every few minutes (OLED-safe for other TVs).
 
 **Afterglow 3: "one product" pass** (owner, 23 Dec: "all your suggestions"; mockups in `docs/design/v3/`). Promise: turn on the TV -> your apps instantly, beautiful.
@@ -110,19 +110,19 @@ Most people never open Settings. Order: 19 -> 20 -> 21 first (trust, complexity,
 20. **One Home, four Settings pages.** [BUILT (M17), awaiting TV test] Drop the Lite/Showcase choice: artwork when a TMDB key is set, the warm gradient + greeting when not (`home-day/-night/-nokey`).
     Settings left rail: **Home** (apps, order, hidden apps, artwork on/off + key), **Remote** (Quick panel, button actions), **Screensaver**, **TV** (Status,
     Tidy up, Updates, About, Advanced). Advanced holds: Home-key catcher, Restore Google TV, Learn a button, Tune picks, debug info. Migrate existing prefs silently.
-21. **Night across the whole app (21:00-05:00).** One night phase shared by Home, Quick panel and screensavers: near-black backgrounds, text ~60%, artwork dimmed
+21. **Night across the whole app (21:00-05:00).** [BUILT (M18), awaiting TV test] One night phase shared by Home, Quick panel and screensavers: near-black backgrounds, text ~60%, artwork dimmed
     ~40%, no bright whites. Includes task 18. This is Afterglow's signature: a TV home that knows it's night.
 22. **Hide the taste knobs.** [BUILT (M17), awaiting TV test] More of/Less of, languages, genres, "Open titles with" move to Advanced -> Tune picks with good defaults (region from the TV locale).
 23. **Tidy up my TV, one button.** [BUILT (M17), awaiting TV test] Speed up becomes "Tidy up my TV (recommended)" applying the verified-safe preset; "Customise" opens today's list. Restore stays.
 24. **Remote keys just work.** [BUILT (M16), awaiting TV test] Ship known key codes for TCL and Google remotes (Netflix 4062, Prime 4099, Settings 83, YouTube when learned) so mapping needs no
     learning; Learn a button moves to Advanced.
-25. **Home details.** First favourite focused on open (one press to the top app); one row of favourites + "All apps"; a one-time "Hold OK for options" hint;
+25. **Home details.** [BUILT (M18), awaiting TV test] First favourite focused on open (one press to the top app); one row of favourites + "All apps"; a one-time "Hold OK for options" hint;
     sleep-timer chip near the clock while a timer runs; no boxed logos ever (task 16, else clean text title).
-26. **Quick panel as the star** (`panel.png`): Now playing on top, then big tiles: Sleep timer (countdown ring), Picture mode, Sound mode, Screensaver now,
+26. **Quick panel as the star** [BUILT (M18), awaiting TV test] (`panel.png`): Now playing on top, then big tiles: Sleep timer (countdown ring), Picture mode, Sound mode, Screensaver now,
     Turn off, All settings. Fewer, bigger tiles; soft open sound. Picture/Sound mode only if the TV exposes them (check TCL intents; else leave out).
 27. **First run in three screens** [BUILT (M17), awaiting TV test] (`setup-1..3`): Your apps (most-used pre-ticked) -> Make Afterglow your Home (with the one-time "Your TV asks once. Tick
     Always allow." USB debugging explainer) -> All set. Every other permission is asked only when its feature is switched on.
-28. **One design sheet.** One font (Outfit 300/500), one glass style, one motion curve, fewer borders/labels, more empty space; check every screen against
+28. **One design sheet.** [BUILT (M18), awaiting TV test] One font (Outfit 300/500), one glass style, one motion curve, fewer borders/labels, more empty space; check every screen against
     `docs/design/v3/`. Update the Design section below when v3 is approved.
 29. **Ship 1.0 properly:** after 17-28 + the pending TV tests: README + website with real screenshots, a 20-s video, one line: "The calm, fast home for your
     Google TV." Gates: cold start < 0.5 s, one press to the top app, no feature can fail silently.
@@ -152,13 +152,12 @@ movie-night, inputs tile.
 Folders, remote-button remapping, Obtainium listing.
 
 ## Design
-- Mood: the sky just after sunset. Near-black base `#0B0908`; a soft glow rises from the bottom edge
-  (amber `#FFB070` → rose `#E8607A` → violet `#5B3F8C`). Text warm white `#F3E9DF`, secondary `#B8ADA3`.
-- Glow follows time of day, changed at most every 15 min (no animation loop): morning peach, day faint, evening full
-  sunset (as mockup), night dim ember.
-- Logo: half sun resting on a horizon line with fading reflections; wordmark "afterglow" in lowercase.
-- Home: logo top-left, clock top-right, big light-weight greeting ("Good morning/afternoon/evening/night") + date,
-  Favourites row of the apps' own 16:9 banners, bottom-right pills: All apps + Settings. No inputs row (the remote has an input key).
-- Focus: tile lifts ~6%, warm cream ring `#FFD9B0` + amber glow behind it. Unfocused tiles flat, no shadows.
-- Type: one font (Outfit, light 300 for clock/greeting, 400–600 elsewhere). Rounded 20–22 dp tiles, 36 dp pills.
-- Motion: only focus lift and short fades (<200 ms). Nothing moves on its own.
+Afterglow 3: the mockups in `docs/design/v3/` (`base.css` holds the tokens).
+- Mood: the sky just after sunset. Near-black base `#0B0908`; warm white text `#F3E9DF`, secondary `#B8ADA3`; amber `#FFB070`, rose `#E8607A`, violet `#5B3F8C`.
+- One font (Outfit, weights 300 and 500 only), one glass (faint gradient + hairline), one motion spring. Few borders and labels, lots of empty space.
+- Home: logo top-left, clock top-right (sleep chip beside it), artwork hero with one Open button, or a big greeting over the sunset without a key;
+  one row of favourites + "All apps". Settings is on the All apps screen and in the quick panel.
+- Focus: 6% lift, 3 dp cream ring `#FFD9B0` standing 4 dp off, amber glow. Tiles 22 dp, panel tiles 26 dp, sheet 36 dp, pills 32 dp.
+- Night (21:00-05:00) is one phase for Home, quick panel and screensavers: text `#988D83` / `#6F665E`, artwork about 40% darker, app tiles dimmed, no bright whites.
+  The night clock is near-black with fine grain, a crescent moon and a slow drift.
+- Glow strength follows the time of day. No animation loops on Home besides the artwork drift and short fades.
