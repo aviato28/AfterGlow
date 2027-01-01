@@ -77,12 +77,6 @@ object SleepTimer {
     /** The chip by Home's clock, or null when no timer runs. */
     fun chip(endMs: Long, nowMs: Long): String? = if (endMs <= nowMs) null else "Sleep in ${minutesLeft(endMs, nowMs)} min"
 
-    /** Countdown ring: what is left of the chosen step, 0 to 1. */
-    fun fraction(endMs: Long, nowMs: Long): Float {
-        val left = endMs - nowMs
-        return if (left <= 0) 0f else (left.toFloat() / (stepFor(left) * MinuteMs)).coerceIn(0f, 1f)
-    }
-
     /** A timer that ended less than this long ago still fires when the service restarts; an older one is dropped (never on boot). */
     const val GraceMs = 10 * MinuteMs
 

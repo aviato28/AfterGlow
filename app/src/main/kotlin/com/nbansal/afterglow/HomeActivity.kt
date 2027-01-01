@@ -57,7 +57,6 @@ import com.nbansal.afterglow.settings.SettingsActions
 import com.nbansal.afterglow.settings.SettingsValues
 import com.nbansal.afterglow.settings.TunePicksPage
 import com.nbansal.afterglow.settings.UpdatesPage
-import com.nbansal.afterglow.settings.advancedRows
 import com.nbansal.afterglow.settings.openAccessibilitySettings
 import com.nbansal.afterglow.settings.settingsSections
 import com.nbansal.afterglow.settings.versionName
@@ -72,7 +71,6 @@ import com.nbansal.afterglow.takeover.Takeover
 import com.nbansal.afterglow.ui.FirmwareDialog
 import com.nbansal.afterglow.settings.PackagesPage
 import com.nbansal.afterglow.settings.RemoteButtonsPage
-import com.nbansal.afterglow.settings.SettingsPage
 import com.nbansal.afterglow.settings.SpeedUpPage
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -204,13 +202,8 @@ class HomeActivity : ComponentActivity() {
         return KeyWatch.handle(this, keyCode) || super.onKeyDown(keyCode, event)
     }
 
-    /** Quick panel > All settings (the TV's or Afterglow's). */
+    /** Quick panel > Afterglow settings. */
     private fun openFrom(intent: Intent?) {
-        if (intent?.getStringExtra(ExtraOpen) == OpenSettingsMenu) {
-            intent.removeExtra(ExtraOpen)
-            screen = Screen.Home
-            settingsMenu = true
-        }
         if (intent?.getStringExtra(ExtraOpen) == OpenSettings) {
             intent.removeExtra(ExtraOpen)
             hubState.inContent = false
@@ -245,8 +238,6 @@ class HomeActivity : ComponentActivity() {
 
     private val hubState = SettingsHubState()
 
-    private val advancedFocus = mutableIntStateOf(0)
-
     private fun settingsValues() = SettingsValues(
         userName = model.state.userName,
         appsOnHome = model.favourites.size,
@@ -274,10 +265,7 @@ class HomeActivity : ComponentActivity() {
     )
 
     private fun settingsActions() = SettingsActions(
-        open = {
-            if (it == Screen.Advanced) advancedFocus.intValue = 0
-            screen = it
-        },
+        open = { screen = it },
         editName = { nameDialog = true },
         toggleArtwork = {
             if (model.showcaseAllowed && model.state.tmdbKey.isNotBlank()) model.setArtwork(!model.state.artwork) else screen = Screen.Artwork
@@ -390,7 +378,6 @@ class HomeActivity : ComponentActivity() {
             Screen.SpeedUp -> SpeedUpPage(model)
             Screen.Updates -> UpdatesPage(model)
             Screen.About -> AboutPage(model)
-            Screen.Advanced -> SettingsPage("Advanced", advancedRows(settingsValues(), settingsActions()), focus = advancedFocus)
             Screen.HomeButton -> HomeButtonPage(model)
             Screen.TunePicks -> TunePicksPage(model, onPickApp = { screen = Screen.OpenWith })
             Screen.OpenWith -> OpenWithPage(model, onPicked = { screen = Screen.TunePicks })
@@ -457,7 +444,6 @@ class HomeActivity : ComponentActivity() {
     companion object {
         const val ExtraOpen = "com.nbansal.afterglow.OPEN"
         const val OpenSettings = "settings"
-        const val OpenSettingsMenu = "settings-menu"
     }
 
     @Deprecated("Deprecated in Java")

@@ -46,7 +46,7 @@ fun ArtworkPage(model: AppModel, onEditKey: () -> Unit) {
 
 private fun countText(n: Int, none: String = "Any"): String = if (n == 0) none else "$n chosen"
 
-/** Settings > TV > Advanced > Tune picks: what artwork Home picks and which app opens a title. */
+/** Settings > Home & look > Tune picks: what artwork Home picks and which app opens a title. */
 @Composable
 fun TunePicksPage(model: AppModel, onPickApp: () -> Unit) {
     val context = LocalContext.current

@@ -74,7 +74,7 @@ fun StatusList(entries: List<StatusEntry>, onFix: (Fix) -> Unit) {
     val target = entries.indexOfFirst { it.fix != null }.coerceAtLeast(0)
     LaunchedEffect(target, entries.getOrNull(target)?.fix) { requesters.getOrNull(target)?.focusSoon() }
     Column(Modifier.fillMaxSize().padding(start = Ag.MarginX, end = Ag.MarginX, top = Ag.MarginY)) {
-        Text("TV \u203a Status", style = Ag.Body.copy(color = Ag.Muted))
+        Text("About \u203a Status", style = Ag.Body.copy(color = Ag.Muted))
         Text(Status.headline(entries), style = Ag.Greeting.copy(fontSize = 64.sp), maxLines = 1, modifier = Modifier.padding(top = 16.dp))
         Text(Status.subtitle(entries), style = Ag.Body.copy(color = Ag.Muted, fontSize = 28.sp), modifier = Modifier.padding(top = 4.dp))
         LazyColumn(

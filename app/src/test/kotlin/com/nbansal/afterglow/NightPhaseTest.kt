@@ -54,12 +54,10 @@ class NightPhaseTest {
     }
 
     @Test
-    fun sleepChipAndRing() {
+    fun sleepChip() {
         val minute = 60_000L
         assertNull(SleepTimer.chip(0, 1_000))
         assertEquals("Sleep in 32 min", SleepTimer.chip(1_000 + 32 * minute, 1_000))
-        assertEquals(32f / 45f, SleepTimer.fraction(1_000 + 32 * minute, 1_000), 0.001f)
-        assertEquals(0f, SleepTimer.fraction(0, 1_000), 0f)
     }
 
     @Test

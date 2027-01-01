@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -60,6 +61,7 @@ import kotlinx.coroutines.launch
 import com.nbansal.afterglow.ui.Ag
 import com.nbansal.afterglow.ui.ListRow
 import com.nbansal.afterglow.ui.focusSoon
+import com.nbansal.afterglow.ui.warmFill
 
 class SettingsRow(val label: String, val value: String? = null, val onClick: () -> Unit)
 
@@ -103,6 +105,8 @@ class SettingsSection(val title: String, val subtitle: String, val icon: String,
 /** Which rail section is open and whether focus is in the content panel; kept by the activity so Back from a page lands where you left. */
 class SettingsHubState {
     var section by mutableIntStateOf(0)
+    /** The row last focused in each section, so coming back from a page lands on it. */
+    val rows = mutableStateMapOf<Int, Int>()
     var inContent by mutableStateOf(false)
 }
 
@@ -139,7 +143,7 @@ fun SettingsHub(sections: List<SettingsSection>, state: SettingsHubState, modifi
             },
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text("Settings", style = Ag.SectionCaps, modifier = Modifier.padding(start = 24.dp, bottom = 14.dp))
+            Text("SETTINGS", style = Ag.SectionCaps, modifier = Modifier.padding(start = 24.dp, bottom = 14.dp))
             sections.forEachIndexed { i, sec ->
                 RailItem(sec, active = i == section, Modifier.focusRequester(rails[i]).testTag(TAG_RAIL_PREFIX + i),
                     onFocus = { state.section = i }) { toContent() }
@@ -163,16 +167,21 @@ fun SettingsHub(sections: List<SettingsSection>, state: SettingsHubState, modifi
                 Column(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 40.dp)) {
                     Text(sec.title, style = Ag.Title, maxLines = 1)
                     Text(sec.subtitle, style = Ag.Body.copy(color = Ag.Muted), maxLines = 1, modifier = Modifier.padding(top = 6.dp, bottom = 24.dp))
+                    val start = (state.rows[i] ?: 0).coerceIn(0, maxOf(0, sec.rows.size - 1))
                     LazyColumn(
                         Modifier.fillMaxSize(),
+                        state = rememberLazyListState(start),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         items(sec.rows.size) { r ->
                             val row = sec.rows[r]
                             ListRow(
-                                row.label, if (r == 0) Modifier.focusRequester(firsts[i]) else Modifier, row.value,
+                                row.label,
+                                (if (r == start) Modifier.focusRequester(firsts[i]) else Modifier).onFocusChanged { if (it.isFocused) state.rows[i] = r },
+                                row.value,
                                 onClick = { state.inContent = true; row.onClick() },
+                                glassRow = true,
                             )
                         }
                     }
@@ -185,19 +194,22 @@ fun SettingsHub(sections: List<SettingsSection>, state: SettingsHubState, modifi
 @Composable
 private fun RailItem(sec: SettingsSection, active: Boolean, modifier: Modifier, onFocus: () -> Unit, onClick: () -> Unit) {
     val accent = accentColor()
+    var focused by remember { mutableStateOf(false) }
+    val warm = warmFill(accent)
+    val content = if (focused) Ag.OnButton else if (active) accent else Ag.Ink
     Row(
         modifier
             .fillMaxWidth()
             .height(84.dp)
-            .onFocusChanged { if (it.isFocused) onFocus() }
-            .tvFocus(RailShape, onClick)
+            .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus() }
+            .tvFocus(RailShape, onClick, ringOnEdge = true)
             .clip(RailShape)
-            .background(if (active) accent.copy(alpha = 0.18f) else Color.Transparent)
+            .background(if (focused) warm else if (active) accent.copy(alpha = 0.18f) else Color.Transparent)
             .padding(horizontal = 24.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PathIcon(sec.icon, 32.dp, if (active) accent else Ag.Ink)
+        PathIcon(sec.icon, 32.dp, content)
         Spacer(Modifier.width(20.dp))
-        Text(sec.title, style = Ag.Body.copy(color = if (active) accent else Ag.Ink, fontWeight = if (active) FontWeight.Medium else FontWeight.Light), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(sec.title, style = Ag.Body.copy(color = content, fontWeight = if (active) FontWeight.Medium else FontWeight.Light), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

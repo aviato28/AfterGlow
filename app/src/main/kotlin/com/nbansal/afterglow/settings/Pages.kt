@@ -96,7 +96,7 @@ fun UpdatesPage(model: AppModel) {
     )
 }
 
-/** Settings > TV > Advanced > Debug info: the last problem Afterglow caught. */
+/** Settings > About > Debug info: the last problem Afterglow caught. */
 @Composable
 fun DebugPage() {
     val context = LocalContext.current
@@ -117,7 +117,7 @@ fun DebugPage() {
 fun buttonName(keyCode: Int): String = android.view.KeyEvent.keyCodeToString(keyCode).removePrefix("KEYCODE_")
 
 /**
- * Settings > Remote > Button actions ([canLearn] = false) and TV > Advanced > Learn a button. While [learning], the next press is captured before any mapping (HomeActivity and the key watcher both
+ * Settings > Remote & panel > Remote buttons ([canLearn] = false) and > Learn a button. While [learning], the next press is captured before any mapping (HomeActivity and the key watcher both
  * read [com.nbansal.afterglow.keys.KeyWatch.learning]); [learned]: a code was captured, pick the app for it. Learned buttons beat the built-ins.
  */
 @Composable
@@ -154,9 +154,9 @@ fun RemoteButtonsPage(model: AppModel, learning: Boolean, learned: Int?, canLear
                     }
                 }
             // Never an empty page: something must hold the focus.
-            rows = all.ifEmpty { listOf(SettingsRow("No buttons of your own yet", "Add one in TV > Advanced") {}) }
+            rows = all.ifEmpty { listOf(SettingsRow("No buttons of your own yet", "Add one with Learn a button") {}) }
         }
     }
     val extra = model.quickPanel.message.takeIf { it.isNotEmpty() && !learning && learned == null }
-    SettingsPage(if (canLearn) "Learn a button" else "Button actions", rows, header = { Text(listOfNotNull(note, extra).joinToString("\n"), style = Ag.Body.copy(color = Ag.Muted, fontSize = 22.sp), maxLines = 4) })
+    SettingsPage(if (canLearn) "Learn a button" else "Remote buttons", rows, header = { Text(listOfNotNull(note, extra).joinToString("\n"), style = Ag.Body.copy(color = Ag.Muted, fontSize = 22.sp), maxLines = 4) })
 }
