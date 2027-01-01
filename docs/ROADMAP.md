@@ -2,6 +2,8 @@
 
 Status: **0.12.0 released and LIVE on afterglow.nbansal28.com (13 Nov): download button -> newest GitHub release APK, install steps, disclaimers.**
 
+**0.14.0 built (1 Jan 2027), not released, awaiting the owner's decision** (task 30). 0.13.0 is the latest release.
+
 ## What it is
 A clean, fast home screen for Google TV / Android TV that replaces the stock Google TV launcher. Free, public, open
 source, no ads, no tracking. Aimed especially at older and low-memory TVs where the stock home screen lags.
@@ -126,6 +128,13 @@ Most people never open Settings. Order: 19 -> 20 -> 21 first (trust, complexity,
     `docs/design/v3/`. Update the Design section below when v3 is approved.
 29. **Ship 1.0 properly:** after 17-28 + the pending TV tests: README + website with real screenshots, a 20-s video, one line: "The calm, fast home for your
     Google TV." Gates: cold start < 0.5 s, one press to the top app, no feature can fail silently.
+30. **Old quick panel and Settings back** [BUILT, not released, awaiting TV test] (owner, on 0.13.0: the new quick settings look bad and lost useful things).
+    Quick panel as in 0.12.0 (`docs/design/v2/quick-panel.png`) plus a "Screensaver now" tile and on-screen failure messages; replaces task 26.
+    Settings as in 0.12.0 (`docs/design/v2/settings-v2.png`), replacing the four sections of task 20, without Phone companion. Home & look: name, apps,
+    order, hidden, artwork, TMDB key, Tune picks, Home button. Remote & panel: buttons, Quick panel, Learn a button, Home-key catcher. Screensaver.
+    Speed up my TV: Tidy up, Installed packages. About: Status, Updates, About, Set up again, Debug info. The Advanced page is gone.
+    Home, artwork, night look, screensaver clock and first run stay as in 0.13.0.
+
 Decided NOT to add (owner, 12 Nov): universal search, "Jump back in"/where to watch/watchlist (the owner's movie app does that), kids/guest mode, bedtime,
 movie-night, inputs tile.
 
@@ -152,11 +161,12 @@ movie-night, inputs tile.
 Folders, remote-button remapping, Obtainium listing.
 
 ## Design
-Afterglow 3: the mockups in `docs/design/v3/` (`base.css` holds the tokens).
+Afterglow 3: the mockups in `docs/design/v3/` (`base.css` holds the tokens). Exception (task 30): the quick panel and Settings follow
+`docs/design/v2/quick-panel.png` and `settings-v2.png` (solid warm fill on the focused tile or section, ring on its edge).
 - Mood: the sky just after sunset. Near-black base `#0B0908`; warm white text `#F3E9DF`, secondary `#B8ADA3`; amber `#FFB070`, rose `#E8607A`, violet `#5B3F8C`.
 - One font (Outfit, weights 300 and 500 only), one glass (faint gradient + hairline), one motion spring. Few borders and labels, lots of empty space.
 - Home: logo top-left, clock top-right (sleep chip beside it), artwork hero with one Open button, or a big greeting over the sunset without a key;
-  one row of favourites + "All apps". Settings is on the All apps screen and in the quick panel.
+  one row of favourites + "All apps". Settings is on the All apps screen; the quick panel links to Afterglow settings.
 - Focus: 6% lift, 3 dp cream ring `#FFD9B0` standing 4 dp off, amber glow. Tiles 22 dp, panel tiles 26 dp, sheet 36 dp, pills 32 dp.
 - Night (21:00-05:00) is one phase for Home, quick panel and screensavers: text `#988D83` / `#6F665E`, artwork about 40% darker, app tiles dimmed, no bright whites.
   The night clock is near-black with fine grain, a crescent moon and a slow drift.

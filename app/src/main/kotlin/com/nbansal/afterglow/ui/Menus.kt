@@ -32,14 +32,15 @@ val RowShape = RoundedCornerShape(24.dp)
 
 /** One large focusable row: label left, optional value right. */
 @Composable
-fun ListRow(label: String, modifier: Modifier = Modifier, value: String? = null, onClick: () -> Unit, onLongClick: (() -> Unit)? = null) {
+fun ListRow(label: String, modifier: Modifier = Modifier, value: String? = null, onClick: () -> Unit, onLongClick: (() -> Unit)? = null, glassRow: Boolean = false) {
     Box(
         modifier
             .fillMaxWidth()
             .height(76.dp)
-            .tvFocus(RowShape, onClick, onLongClick)
+            .tvFocus(RowShape, onClick, onLongClick, ringOnEdge = glassRow)
             .clip(RowShape)
             .background(Ag.PillFill)
+            .then(if (glassRow) Modifier.border(1.dp, Ag.PillLine, RowShape) else Modifier)
             .padding(horizontal = 32.dp),
         contentAlignment = Alignment.CenterStart,
     ) {

@@ -172,7 +172,7 @@ object ShowcaseLogic {
     fun watch(context: Context, title: ShowTitle, pkg: String): String? {
         val openers = openers(context)
         if (openers.isEmpty()) return "No app on this TV opens TMDB links"
-        if (pkg.isEmpty() || openers.none { it.first == pkg }) return "Choose an app in Settings > TV > Advanced > Tune picks"
+        if (pkg.isEmpty() || openers.none { it.first == pkg }) return "Choose an app in Settings > Home & look > Tune picks"
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(Tmdb.watchUrl(title))).setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return try {
             context.startActivity(intent)

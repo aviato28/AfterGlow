@@ -61,6 +61,7 @@ fun Modifier.tvFocus(
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
     lift: Float = 1.06f,
+    ringOnEdge: Boolean = false,
 ): Modifier = composed {
     var focused by remember { mutableStateOf(false) }
     var longFired by remember { mutableStateOf(false) }
@@ -96,9 +97,9 @@ fun Modifier.tvFocus(
         .drawWithContent {
             drawContent()
             if (focused) {
-                // A 3 dp ring that stands 4 dp off the item (CSS outline-offset).
-                val width = 3.dp.toPx()
-                val out = 4.dp.toPx() + width / 2f
+                // A 3 dp ring that stands 4 dp off the item (CSS outline-offset); [ringOnEdge] is the 0.12.0 ring used by the panel and Settings.
+                val width = (if (ringOnEdge) 4.dp else 3.dp).toPx()
+                val out = if (ringOnEdge) 0f else 4.dp.toPx() + width / 2f
                 when (val outline = shape.createOutline(size, layoutDirection, this)) {
                     is Outline.Generic -> drawPath(outline.path, ringColor, style = Stroke(width))
                     else -> drawRoundRect(
@@ -156,3 +157,6 @@ suspend fun FocusRequester.focusSoon() {
         delay(50)
     }
 }
+
+/** The solid warm fill of a focused Quick panel tile or Settings section; softer at night, like the ring. */
+fun warmFill(accent: Color): Color = accentRing(accent).let { if (Ag.night) lerp(it, Color.Black, 0.2f) else it }

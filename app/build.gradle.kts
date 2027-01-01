@@ -4,7 +4,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-val afterglowVersion = providers.gradleProperty("afterglowVersion").getOrElse("0.0.1-dev")
+val afterglowVersion = providers.gradleProperty("afterglowVersion").getOrElse("0.14.0-dev")
 val afterglowCode = providers.gradleProperty("afterglowCode").getOrElse("1").toInt()
 
 // Release signing only when CI provides the keystore; local builds stay unsigned.
